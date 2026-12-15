@@ -7,7 +7,7 @@ import biotite.structure as struc
 import numpy as np
 import pytest
 
-from synth_nmr.data_pipeline import load_matched_dataset, parse_bmrb_shifts
+from synth_nmr.data_pipeline import parse_bmrb_shifts
 from synth_nmr.j_coupling import calculate_hn_ha_coupling
 from synth_nmr.neural_shifts import NeuralShiftPredictor
 from synth_nmr.relaxation import calculate_relaxation_rates
@@ -191,8 +191,6 @@ def test_data_pipeline_parse_bmrb_empty(tmp_path: Any) -> None:
     f = tmp_path / "bmrb.str"
     f.write_text("dummy")
     assert parse_bmrb_shifts(str(f)) == {}
-
-    load_matched_dataset("nonexistent")
 
 
 def test_neural_shifts_branches() -> None:

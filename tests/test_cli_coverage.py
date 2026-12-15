@@ -1,4 +1,5 @@
 import os
+import tempfile
 import unittest
 from io import StringIO
 from unittest.mock import patch
@@ -8,18 +9,21 @@ from synth_nmr.synth_nmr_cli import handle_command, interactive_mode, process_co
 
 
 class TestCLICoverage(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         # Reset global state to avoid cross-test interference
         cli.structure = None
         cli.ensemble = None
         # Use existing test PDB from the repository
         self.pdb_path = os.path.abspath("tests/data/test.pdb")
+        # Scratch directory for files a test writes, so nothing lands in the repo
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.traj_path = os.path.join(self._tmpdir.name, "test_traj.pdb")
 
-    def tearDown(self):
-        # Don't delete the shared test PDB
-        pass
+    def tearDown(self) -> None:
+        # Remove scratch files; the shared test PDB is left alone
+        self._tmpdir.cleanup()
 
-    def test_cli_simple_commands(self):
+    def test_cli_simple_commands(self) -> None:
         """Test basic non-interactive commands."""
         args = [
             "read",
@@ -42,7 +46,7 @@ class TestCLICoverage(unittest.TestCase):
             assert "Chain: A" in output
             assert "RDC:" in output
 
-    def test_cli_ensemble_commands(self):
+    def test_cli_ensemble_commands(self) -> None:
         """Test ensemble-related commands."""
         # load trajectory requires multiple frames
         args = [
@@ -74,7 +78,7 @@ class TestCLICoverage(unittest.TestCase):
             assert "3J_HNHa" in output
             assert "S² =" in output
 
-    def test_interactive_mode_coverage(self):
+    def test_interactive_mode_coverage(self) -> None:
         """Test interactive mode with various commands."""
         import pathlib
 
@@ -97,7 +101,7 @@ class TestCLICoverage(unittest.TestCase):
 
         with patch("sys.stdin", StringIO(input_str)):
             # Create a dummy PDB file for loading
-            with open("test_traj.pdb", "w") as f:
+            with open(self.traj_path, "w") as f:
                 f.write(
                     "ATOM      1  N   ALA A   1       0.000   0.000   0.000  1.00  0.00           N\n"
                 )
@@ -122,7 +126,7 @@ class TestCLICoverage(unittest.TestCase):
                 f.write("TER\n")
                 f.write("END\n")
 
-            handle_command(["load", "trajectory", "test_traj.pdb"])
+            handle_command(["load", "trajectory", self.traj_path])
             assert cli.ensemble is not None
 
             # Now run ensemble subcommands via handle_command
@@ -158,7 +162,7 @@ class TestCLICoverage(unittest.TestCase):
                 assert "Commands:" in output
                 # assert "Unknown command" in output # argparse handles this on stderr now
 
-    def test_cli_error_handling(self):
+    def test_cli_error_handling(self) -> None:
         """Test CLI error handling paths."""
         bad_args = [
             "read",
