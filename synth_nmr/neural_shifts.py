@@ -331,7 +331,7 @@ def build_graph_data(structure: Any) -> Any:
         from torch_geometric.data import Data
     except ImportError as exc:  # pragma: no cover
         raise ImportError(  # pragma: no cover
-            "torch and torch_geometric are required. Install with: pip install synth-nmr[ml]"
+            'torch and torch_geometric are required. Install with: pip install "synth-nmr[ml]"'
         ) from exc
 
     import biotite.structure as struc
@@ -407,7 +407,7 @@ def _make_mlp(
         import torch.nn as nn
     except ImportError as exc:
         raise ImportError(
-            "torch is required for NeuralShiftPredictor. Install with: pip install synth-nmr[ml]"
+            'torch is required for NeuralShiftPredictor. Install with: pip install "synth-nmr[ml]"'
         ) from exc
 
     layers = []
@@ -441,7 +441,7 @@ def _make_gnn(
         from torch_geometric.nn import GATConv, LayerNorm
     except ImportError as exc:  # pragma: no cover
         raise ImportError(  # pragma: no cover
-            "torch_geometric is required. Install with: pip install synth-nmr[ml]"
+            'torch_geometric is required. Install with: pip install "synth-nmr[ml]"'
         ) from exc
 
     class GNNModel(nn.Module):
@@ -577,7 +577,7 @@ class NeuralShiftPredictor:
         except ImportError as exc:
             raise ImportError(
                 "torch is required for NeuralShiftPredictor. "
-                "Install with: pip install synth-nmr[ml]"
+                'Install with: pip install "synth-nmr[ml]"'
             ) from exc
 
         import biotite.structure as struc

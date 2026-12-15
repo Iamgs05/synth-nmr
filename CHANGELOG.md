@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **Python support (breaking)**: Now requires Python 3.11 or newer (`requires-python = ">=3.11"`); classifiers updated to 3.11–3.14 to match the CI matrix. Python 3.8–3.10 are no longer supported.
+- **Repository**: All GitHub, documentation, Colab and Zenodo links now point to the `elkins-lab` organization.
+- **Citation**: README badge and BibTeX now use the Zenodo concept DOI `10.5281/zenodo.18855128`, which always resolves to the latest release.
+
+### Fixed
+- **Documentation**: Corrected the `calculate_relaxation_rates` example and API reference (`field_mhz`, `tau_m_ns`, `s2_map`); noted that NOE, relaxation and RDC calculations need hydrogens; CLI examples use the installed `synth-nmr-cli` command; quoted `pip install "synth-nmr[...]"` so extras work in zsh.
+
+### Added
+- **Testing**: `tests/test_readme_examples.py` runs the README quick start, and `tests/test_cli.py` exercises the installed `synth-nmr-cli` entry point.
+- **Typing**: Fully type-hinted `tests/test_cli.py`, `tests/test_trajectory.py` and `tests/test_readme_examples.py` so the strict pre-commit mypy hook passes.
+- **Tooling**: The pre-commit `check-yaml` hook runs with `--unsafe` so it accepts the `!!python/name` tags in `mkdocs.yml`.
+
+### Removed
+- `synth_nmr_source_guide.txt`, a hand-maintained NotebookLM bundle that had gone stale; the roadmap now proposes generating it on demand.
+- `black` from `requirements-dev.txt`; contributor docs now use `ruff format`, matching CI and pre-commit.
+
 ## [0.11.6] - 2026-06-30
 
 ### Fixed

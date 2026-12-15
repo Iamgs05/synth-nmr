@@ -200,7 +200,7 @@ print(f"Loaded {len(ensemble)} frames")
 
 **Option B — From an GROMACS or AMBER trajectory (requires MDTraj):**
 ```bash
-pip install synth-nmr[trajectory]   # install MDTraj support
+pip install "synth-nmr[trajectory]"   # install MDTraj support
 ```
 ```python
 # Works with .xtc, .trr, .nc, .dcd, and many other formats

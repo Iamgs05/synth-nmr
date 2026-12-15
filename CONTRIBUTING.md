@@ -20,7 +20,7 @@ Enhancement suggestions are tracked as GitHub issues. When creating an enhanceme
 1. **Fork the repo** and create your branch from `master`.
 2. **If you've added code**, you must add tests. We strive for high test coverage.
 3. **Ensure the test suite passes**: Run `pytest tests/`
-4. **Format your code**: We use `black` for formatting and `ruff` for linting.
+4. **Format your code**: We use `ruff` for both formatting (`ruff format`) and linting (`ruff check`).
 5. **Check Types**: Run `mypy .` to ensure type hints are correct.
 6. **Update documentation**: If you've changed APIs, update the appropriate markdown or docstrings.
 
@@ -48,7 +48,7 @@ To test your changes locally, follow these steps:
 
 4. Run the linters:
    ```bash
-   black .
+   ruff format .
    ruff check .
    mypy .
    ```

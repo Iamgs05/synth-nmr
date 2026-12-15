@@ -33,7 +33,7 @@ This document serves as a repository for future ideas, feature proposals, and po
     - [ ] Wrap the `synth-nmr` backend in a FastAPI endpoint or a Streamlit UI.
     - [ ] Deploy as a web application allowing users to upload PDBs and instantly visualize predicted spectra directly in their browser without utilizing the CLI or writing Python code.
 - [ ] **Interactive AI Documentation (NotebookLM)**:
-    - [ ] Create a curated "source guide" (e.g., merging the README, ROADMAP, mathematical theory, and core module code) to upload to Google's NotebookLM.
+    - [ ] Add a script that generates a "source guide" on demand (e.g., merging the README, ROADMAP, mathematical theory, and core module code) for upload to Google's NotebookLM. Generate it from the current files rather than committing a copy, so it never goes stale.
     - [ ] Add a public NotebookLM link to the `README.md` allowing users to chat with the repository, learn the NMR physics, or ask how to use the CLI/API.
 
 ## 4. CI/CD & Documentation
@@ -41,7 +41,7 @@ This document serves as a repository for future ideas, feature proposals, and po
 - [x] **GitHub Actions Automation**:
     Leverage the 99% test coverage and strict `mypy` typing to harden the repository.
     - [x] Write a comprehensive `.github/workflows/ci.yml` pipeline. *(Successfully running: zero test failures across 324 tests!)*
-    - [x] Automatically run `pytest`, `black`, `ruff`, and `mypy` on every push and pull request. *(Zero linting issues found)*
+    - [x] Automatically run `pytest`, `ruff` (lint and format), and `mypy` on every push and pull request. *(Zero linting issues found)*
 - [x] **MkDocs Automatic Deployment**:
     Formalize the documentation website referenced in the `README.md`.
     - [x] Configure `mkdocs-material` and deploy the living documentation automatically via GitHub Pages actions.

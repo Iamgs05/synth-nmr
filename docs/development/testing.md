@@ -24,11 +24,11 @@ pytest --cov=synth_nmr --cov-report=term-missing
 
 ## Linting and Formatting
 
-We use `ruff` for extremely fast linting and `black` for deterministic code formatting.
+We use `ruff` for both extremely fast linting and deterministic code formatting.
 
 1. **Format Code**:
    ```bash
-   black .
+   ruff format .
    ```
 
 2. **Lint Code**:

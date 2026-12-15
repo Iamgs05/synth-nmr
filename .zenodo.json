@@ -32,7 +32,7 @@
     ],
     "related_identifiers": [
         {
-            "identifier": "https://github.com/elkins/synth-nmr",
+            "identifier": "https://github.com/elkins-lab/synth-nmr",
             "relation": "isSupplementTo",
             "scheme": "url"
         },
@@ -42,7 +42,7 @@
             "scheme": "url"
         },
         {
-            "identifier": "https://elkins.github.io/synth-nmr/",
+            "identifier": "https://elkins-lab.github.io/synth-nmr/",
             "relation": "isDocumentedBy",
             "scheme": "url"
         }

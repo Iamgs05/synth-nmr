@@ -8,7 +8,7 @@
 [![Mypy](https://img.shields.io/badge/type--checked-mypy-blue)](http://mypy-lang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Documentation](https://img.shields.io/badge/docs-MkDocs-blue)](https://elkins-lab.github.io/synth-nmr/)
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.19341451-blue)](https://doi.org/10.5281/zenodo.19341451)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.18855128-blue)](https://doi.org/10.5281/zenodo.18855128)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/13129/badge)](https://www.bestpractices.dev/projects/13129)
 
 <img src="https://raw.githubusercontent.com/elkins-lab/synth-nmr/master/images/NOE_Avenue.jpg" alt="NOE Avenue" width="50%">
@@ -48,12 +48,12 @@ pip install synth-nmr
 
 For improved performance with JIT compilation:
 ```bash
-pip install synth-nmr[performance]
+pip install "synth-nmr[performance]"
 ```
 
 For MD trajectory / ensemble NMR analysis:
 ```bash
-pip install synth-nmr[trajectory]
+pip install "synth-nmr[trajectory]"
 ```
 
 ## Command-Line Interface
@@ -62,31 +62,34 @@ pip install synth-nmr[trajectory]
 
 ### Usage
 
-You can run `synth-nmr` CLI commands directly or enter an interactive mode.
+Run `synth-nmr` CLI commands directly or enter interactive mode.
 
 #### Non-Interactive Mode
 
-Execute commands by passing them as arguments to the `synth_nmr.synth_nmr_cli` module:
+Execute commands by passing them as arguments to the installed `synth-nmr-cli` command:
 
 ```bash
-python -m synth_nmr.synth_nmr_cli <command> [arguments]
+synth-nmr-cli <command> [arguments]
 ```
+
+The installed `synth-nmr-cli` command is also available as
+`python -m synth_nmr.synth_nmr_cli`.
 
 **Examples:**
 
 1.  **Read a PDB file and calculate RDCs:**
     ```bash
-    python -m synth_nmr.synth_nmr_cli read pdb protein.pdb calculate rdc 10.0 0.5
+    synth-nmr-cli read pdb protein.pdb calculate rdc 10.0 0.5
     ```
 
 2.  **Read a PDB file and predict chemical shifts:**
     ```bash
-    python -m synth_nmr.synth_nmr_cli read pdb protein.pdb predict shifts
+    synth-nmr-cli read pdb protein.pdb predict shifts
     ```
 
 3.  **Read a PDB file and calculate J-couplings:**
     ```bash
-    python -m synth_nmr.synth_nmr_cli read pdb protein.pdb calculate j-coupling
+    synth-nmr-cli read pdb protein.pdb calculate j-coupling
     ```
 
 #### Interactive Mode
@@ -94,7 +97,7 @@ python -m synth_nmr.synth_nmr_cli <command> [arguments]
 To enter interactive mode, run the CLI without any arguments:
 
 ```bash
-python -m synth_nmr.synth_nmr_cli
+synth-nmr-cli
 ```
 
 Once in interactive mode, you will see a `SynthNMR>` prompt. Type `help` to see available commands:
@@ -144,9 +147,8 @@ noes = calculate_synthetic_noes(structure, cutoff=5.0)
 # Predict relaxation rates
 relaxation = calculate_relaxation_rates(
     structure,
-    field_strength=600.0,  # MHz
-    temperature=298.0,      # K
-    correlation_time=5.0    # ns
+    field_mhz=600.0,  # Proton Larmor frequency in MHz
+    tau_m_ns=5.0      # Global rotational correlation time in ns
 )
 
 # Predict chemical shifts
@@ -163,9 +165,13 @@ rdcs = calculate_rdcs(
 )
 ```
 
+NOE, relaxation, and RDC calculations require the relevant hydrogen atoms to be
+present in the input structure. Add hydrogens before running these calculations
+if your structure does not contain them.
+
 ## Requirements
 
-- Python ≥ 3.8
+- Python 3.11–3.14 (tested)
 - NumPy ≥ 1.20
 - Biotite ≥ 0.35.0
 - Numba ≥ 0.55.0 (optional, for performance)
@@ -178,19 +184,19 @@ rdcs = calculate_rdcs(
 Calculate synthetic NOE distance restraints.
 
 **Parameters:**
-- `structure`: biotite AtomArray
+- `structure`: biotite AtomArray with hydrogens
 - `cutoff`: Distance cutoff in Ångströms (default: 5.0)
 
-**Returns:** Dictionary of NOE restraints
+**Returns:** List of NOE restraints
 
-#### `calculate_relaxation_rates(structure, field_strength, temperature, correlation_time)`
+#### `calculate_relaxation_rates(structure, field_mhz=600.0, tau_m_ns=10.0, s2_map=None)`
 Predict NMR relaxation rates (R1, R2, heteronuclear NOE).
 
 **Parameters:**
 - `structure`: biotite AtomArray
-- `field_strength`: Spectrometer frequency in MHz
-- `temperature`: Temperature in Kelvin
-- `correlation_time`: Molecular correlation time in nanoseconds
+- `field_mhz`: Proton Larmor frequency in MHz (default: 600.0)
+- `tau_m_ns`: Global rotational correlation time in nanoseconds (default: 10.0)
+- `s2_map`: Optional residue-to-order-parameter mapping
 
 **Returns:** Dictionary of relaxation rates per residue
 
@@ -244,7 +250,7 @@ If you use synth-nmr in your research, please cite:
   author = {Elkins, George},
   title = {synth-nmr: NMR spectroscopy calculations for protein structures},
   year = {2026},
-  doi = {10.5281/zenodo.18855129},
+  doi = {10.5281/zenodo.18855128},
   url = {https://github.com/elkins-lab/synth-nmr}
 }
 ```

@@ -44,7 +44,7 @@ We follow the same pattern used for numba in synth-nmr:
     needed.  All the averaging functions work purely with AtomArrays.
 
 Install MDTraj support:
-    pip install synth-nmr[trajectory]   # installs mdtraj>=1.9.0
+    pip install "synth-nmr[trajectory]"   # installs mdtraj>=1.9.0
 
 Usage:
 ======
@@ -292,7 +292,7 @@ def load_trajectory(
             raise ImportError(
                 "Loading a trajectory from a file path requires MDTraj, "
                 "which is not currently installed.  Install it with:\n\n"
-                "    pip install synth-nmr[trajectory]\n\n"
+                '    pip install "synth-nmr[trajectory]"\n\n'
                 "Alternatively, convert your trajectory to a list of "
                 "biotite AtomArrays and pass the list directly."
             )

@@ -20,7 +20,7 @@ To get started with development, you'll need to clone the repository and set up 
 
 ```bash
 # Clone the repository
-git clone https://github.com/elkins/synth-nmr.git
+git clone https://github.com/elkins-lab/synth-nmr.git
 cd synth-nmr
 
 # Create a virtual environment

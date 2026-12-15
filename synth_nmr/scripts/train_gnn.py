@@ -17,7 +17,7 @@ try:
     from torch_geometric.loader import DataLoader
 except ImportError:  # pragma: no cover
     print("PyTorch and PyTorch Geometric are required to run training.")  # pragma: no cover
-    print("Please install them with: pip install synth-nmr[ml]")  # pragma: no cover
+    print('Please install them with: pip install "synth-nmr[ml]"')  # pragma: no cover
     sys.exit(1)  # pragma: no cover
 
 import biotite.structure as struc

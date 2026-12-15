@@ -1,7 +1,7 @@
 site_name: synth-nmr
 site_url: https://elkins-lab.github.io/synth-nmr
-repo_url: https://github.com/elkins/synth-nmr
-repo_name: elkins/synth-nmr
+repo_url: https://github.com/elkins-lab/synth-nmr
+repo_name: elkins-lab/synth-nmr
 site_description: NMR spectroscopy calculations for protein structures
 site_author: George Elkins
 copyright: Copyright &copy; 2026 George Elkins

@@ -20,8 +20,12 @@ Physics recap (relevant to test design):
   S² order param  : |<μ>|²  — squared magnitude of the mean unit-vector (Lipari & Szabo 1982)
 """
 
+from pathlib import Path
+from typing import Any
+
 import biotite.structure as struc
 import numpy as np
+import numpy.typing as npt
 import pytest
 
 # ── The imports that will be RED until trajectory.py is created ────────────
@@ -39,7 +43,9 @@ from synth_nmr.trajectory import (
 # ══════════════════════════════════════════════════════════════════════════════
 
 
-def _make_nh_frame(n_coord, h_coord, res_id: int = 1, res_name: str = "GLY") -> struc.AtomArray:
+def _make_nh_frame(
+    n_coord: npt.ArrayLike, h_coord: npt.ArrayLike, res_id: int = 1, res_name: str = "GLY"
+) -> struc.AtomArray:
     """
     Build a minimal one-residue AtomArray containing a backbone N and amide H.
     Useful for RDC and S² tests where only bond-vector orientation matters.
@@ -96,7 +102,7 @@ def _make_multi_residue_frame(
 class TestTrajectoryEnsemble:
     """Tests for the TrajectoryEnsemble container class."""
 
-    def test_basic_construction(self):
+    def test_basic_construction(self) -> None:
         """A TrajectoryEnsemble built from a list of AtomArrays should expose
         its frames as an iterable and report the correct frame count."""
         frame1 = _make_multi_residue_frame([(1, "ALA"), (2, "GLY")])
@@ -107,25 +113,25 @@ class TestTrajectoryEnsemble:
         assert isinstance(ensemble.stack, struc.AtomArrayStack)
         assert all(isinstance(f, struc.AtomArray) for f in ensemble)
 
-    def test_single_frame(self):
+    def test_single_frame(self) -> None:
         """A single-frame ensemble is valid (edge case for averaging functions)."""
         frame = _make_multi_residue_frame([(1, "ALA")])
         ensemble = load_trajectory([frame])
         assert len(ensemble) == 1
 
-    def test_empty_ensemble_raises(self):
+    def test_empty_ensemble_raises(self) -> None:
         """Constructing with zero frames should raise ValueError."""
         with pytest.raises(ValueError, match="Provide at least one AtomArray frame"):
             load_trajectory([])
 
-    def test_wrong_type_raises(self):
+    def test_wrong_type_raises(self) -> None:
         """Passing non-AtomArray elements should raise TypeError."""
         # Since we use struc.stack, it might raise AttributeError or TypeError
         # We catch the common case in load_trajectory now.
         with pytest.raises((TypeError, AttributeError)):
             load_trajectory(["not_an_atomarray"])
 
-    def test_iteration(self):
+    def test_iteration(self) -> None:
         """TrajectoryEnsemble should be iterable over its frames."""
         # Use consistent topology (same res_id) for all frames to allow stacking
         frames = [_make_multi_residue_frame([(1, "ALA")]) for _ in range(3)]
@@ -142,7 +148,7 @@ class TestTrajectoryEnsemble:
 class TestLoadTrajectory:
     """Tests for the load_trajectory() multi-format loader."""
 
-    def test_load_from_atomarray_list(self):
+    def test_load_from_atomarray_list(self) -> None:
         """
         Passing a plain Python list of AtomArrays bypasses MDTraj entirely and
         wraps them directly into a TrajectoryEnsemble. This is the always-available
@@ -154,12 +160,12 @@ class TestLoadTrajectory:
         assert isinstance(ensemble, TrajectoryEnsemble)
         assert len(ensemble) == 3
 
-    def test_load_empty_list_raises(self):
+    def test_load_empty_list_raises(self) -> None:
         """An empty list of frames should raise ValueError, not silently succeed."""
         with pytest.raises(ValueError):
             load_trajectory([])
 
-    def test_load_mdtraj_missing_raises_importerror(self, monkeypatch):
+    def test_load_mdtraj_missing_raises_importerror(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """
         If MDTraj is not installed, passing a file path string should raise
         ImportError with a helpful install message, rather than a cryptic
@@ -172,14 +178,14 @@ class TestLoadTrajectory:
 
         real_import = builtins.__import__
 
-        def mock_import(name, *args, **kwargs):
+        def mock_import(name: str, *args: Any, **kwargs: Any) -> Any:
             if name == "mdtraj":
                 raise ImportError("No module named 'mdtraj'")
             return real_import(name, *args, **kwargs)
 
         monkeypatch.setattr(builtins, "__import__", mock_import)
 
-        with pytest.raises(ImportError, match="pip install synth-nmr\\[trajectory\\]"):
+        with pytest.raises(ImportError, match='pip install "synth-nmr\\[trajectory\\]"'):
             load_trajectory("protein.xtc", topology="protein.pdb")
 
 
@@ -213,7 +219,7 @@ class TestEnsembleAverageShifts:
         """
         return {"empirical": {k: v for k, v in res_shifts.items()}}
 
-    def test_exact_mean_two_frames(self):
+    def test_exact_mean_two_frames(self) -> None:
         """
         Two-frame ensemble where frame 1 has δ(CA, res1)=55.0 ppm and
         frame 2 has δ(CA, res1)=57.0 ppm.  Expected mean: 56.0 ppm.
@@ -232,13 +238,13 @@ class TestEnsembleAverageShifts:
         assert result[1]["CA"] == pytest.approx(56.0, abs=1e-6)
         assert result[1]["N"] == pytest.approx(121.0, abs=1e-6)
 
-    def test_single_frame_passthrough(self):
+    def test_single_frame_passthrough(self) -> None:
         """Single-frame ensemble: average equals the frame value exactly."""
         frame_shifts = [{1: {"CA": 55.3}}]
         result = ensemble_average_shifts(frame_shifts)
         assert result[1]["CA"] == pytest.approx(55.3, abs=1e-6)
 
-    def test_multiple_residues(self):
+    def test_multiple_residues(self) -> None:
         """Averaging over multiple residues and nuclei simultaneously."""
         frame_shifts = [
             {1: {"CA": 50.0, "HA": 4.0}, 2: {"CA": 60.0}},
@@ -250,7 +256,7 @@ class TestEnsembleAverageShifts:
         assert result[1]["HA"] == pytest.approx(4.2, abs=1e-6)
         assert result[2]["CA"] == pytest.approx(62.0, abs=1e-6)
 
-    def test_nucleus_missing_in_some_frames_skipped(self):
+    def test_nucleus_missing_in_some_frames_skipped(self) -> None:
         """
         If a nucleus is only present in a subset of frames (e.g. because SPARTA+
         could not assign it in one frame due to a missing atom), it should be
@@ -266,15 +272,15 @@ class TestEnsembleAverageShifts:
         # CB appears in only one frame → exclude to avoid bias
         assert "CB" not in result[1]
 
-    def test_empty_frame_shifts_raises(self):
+    def test_empty_frame_shifts_raises(self) -> None:
         """An empty list of frame-shift dicts should raise ValueError."""
         with pytest.raises(ValueError, match="at least one frame"):
             ensemble_average_shifts([])
 
-    def test_wrong_type_raises(self):
+    def test_wrong_type_raises(self) -> None:
         """Non-list input raises TypeError."""
         with pytest.raises(TypeError):
-            ensemble_average_shifts("not_a_list")
+            ensemble_average_shifts("not_a_list")  # type: ignore[arg-type]
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -303,7 +309,7 @@ class TestEnsembleAverageNoes:
     Reference: Solomon, I. (1955) Phys. Rev. 99, 559.
     """
 
-    def test_sixth_power_average_two_distances(self):
+    def test_sixth_power_average_two_distances(self) -> None:
         """
         Two frames with r=2 Å and r=4 Å for the same atom pair.
 
@@ -327,14 +333,14 @@ class TestEnsembleAverageNoes:
         # Confirm it is less than the arithmetic mean
         assert result[(1, 2)] < (r1 + r2) / 2
 
-    def test_constant_distance_gives_same_distance(self):
+    def test_constant_distance_gives_same_distance(self) -> None:
         """If all frames have the same distance, r_eff == that distance exactly."""
         r = 3.5
         per_frame_noes = [{(1, 3): r}, {(1, 3): r}, {(1, 3): r}]
         result = ensemble_average_noes(per_frame_noes)
         assert result[(1, 3)] == pytest.approx(r, abs=1e-6)
 
-    def test_pair_missing_in_some_frames_excluded(self):
+    def test_pair_missing_in_some_frames_excluded(self) -> None:
         """
         An atom pair that appears in only a subset of frames is excluded from
         the average (same policy as ensemble_average_shifts).
@@ -347,12 +353,12 @@ class TestEnsembleAverageNoes:
         assert (1, 2) in result
         assert (2, 3) not in result
 
-    def test_empty_noe_list(self):
+    def test_empty_noe_list(self) -> None:
         """No NOE pairs across all frames → return empty dict."""
         result = ensemble_average_noes([{}, {}])
         assert result == {}
 
-    def test_empty_frame_list_raises(self):
+    def test_empty_frame_list_raises(self) -> None:
         with pytest.raises(ValueError, match="at least one frame"):
             ensemble_average_noes([])
 
@@ -373,7 +379,7 @@ class TestEnsembleAverageRdcs:
     The arithmetic mean is correct here.
     """
 
-    def test_exact_mean_two_frames(self):
+    def test_exact_mean_two_frames(self) -> None:
         """
         Frame 1: res 1 RDC = 10.0 Hz
         Frame 2: res 1 RDC = 14.0 Hz
@@ -386,7 +392,7 @@ class TestEnsembleAverageRdcs:
         result = ensemble_average_rdcs(per_frame_rdcs)
         assert result[1] == pytest.approx(12.0, abs=1e-6)
 
-    def test_three_frames_multiple_residues(self):
+    def test_three_frames_multiple_residues(self) -> None:
         per_frame_rdcs = [
             {1: 10.0, 2: -5.0},
             {1: 12.0, 2: -7.0},
@@ -396,7 +402,7 @@ class TestEnsembleAverageRdcs:
         assert result[1] == pytest.approx(12.0, abs=1e-6)
         assert result[2] == pytest.approx(-5.0, abs=1e-6)
 
-    def test_residue_missing_in_some_frames_excluded(self):
+    def test_residue_missing_in_some_frames_excluded(self) -> None:
         """Residues not present in every frame are excluded."""
         per_frame_rdcs = [
             {1: 10.0, 2: -5.0},
@@ -406,13 +412,13 @@ class TestEnsembleAverageRdcs:
         assert 1 in result
         assert 2 not in result
 
-    def test_single_frame(self):
+    def test_single_frame(self) -> None:
         per_frame_rdcs = [{1: 8.5, 2: -3.2}]
         result = ensemble_average_rdcs(per_frame_rdcs)
         assert result[1] == pytest.approx(8.5, abs=1e-6)
         assert result[2] == pytest.approx(-3.2, abs=1e-6)
 
-    def test_empty_frame_list_raises(self):
+    def test_empty_frame_list_raises(self) -> None:
         with pytest.raises(ValueError, match="at least one frame"):
             ensemble_average_rdcs([])
 
@@ -473,7 +479,7 @@ class TestComputeS2FromTrajectory:
             frames.append(_make_nh_frame([0.0, 0.0, 0.0], h_coord.tolist()))
         return load_trajectory(frames)
 
-    def test_rigid_vector_gives_s2_one(self):
+    def test_rigid_vector_gives_s2_one(self) -> None:
         """
         If the NH vector does not move between frames, S² must equal 1.0.
         This is the maximum possible value and represents a perfectly rigid bond.
@@ -484,7 +490,7 @@ class TestComputeS2FromTrajectory:
         assert 1 in s2_map
         assert s2_map[1] == pytest.approx(1.0, abs=1e-6)
 
-    def test_isotropic_disorder_gives_s2_near_zero(self):
+    def test_isotropic_disorder_gives_s2_near_zero(self) -> None:
         """
         For an isotropically distributed NH vector, S² should converge to 0.
         With 10,000 frames and a fixed seed we expect S² < 0.01.
@@ -495,7 +501,7 @@ class TestComputeS2FromTrajectory:
         assert 1 in s2_map
         assert s2_map[1] == pytest.approx(0.0, abs=0.01)
 
-    def test_single_frame_gives_s2_one(self):
+    def test_single_frame_gives_s2_one(self) -> None:
         """
         With a single frame the mean NH vector equals the frame's unit vector,
         so |<μ>|² = 1.0 regardless of orientation.
@@ -504,7 +510,7 @@ class TestComputeS2FromTrajectory:
         s2_map = compute_s2_from_trajectory(ensemble)
         assert s2_map[1] == pytest.approx(1.0, abs=1e-6)
 
-    def test_returns_dict_of_residue_ids(self):
+    def test_returns_dict_of_residue_ids(self) -> None:
         """Return type is dict[int, float] keyed by residue ID."""
         # Build separately per residue to keep each frame as one residue
         frame_data = []
@@ -528,7 +534,7 @@ class TestComputeS2FromTrajectory:
             assert isinstance(val, float)
             assert 0.0 <= val <= 1.0 + 1e-9
 
-    def test_structure_with_no_nh_returns_empty(self):
+    def test_structure_with_no_nh_returns_empty(self) -> None:
         """
         If the structure contains no backbone N+H pairs (e.g. only CA atoms),
         the result should be an empty dict, not an exception.
@@ -539,7 +545,7 @@ class TestComputeS2FromTrajectory:
         s2_map = compute_s2_from_trajectory(ensemble)
         assert s2_map == {}
 
-    def test_proline_residues_are_excluded(self):
+    def test_proline_residues_are_excluded(self) -> None:
         """
         Proline has no backbone amide proton, so it should be absent from
         the S² map (same exclusion rule as in the relaxation module).
@@ -568,7 +574,7 @@ class TestIntegration:
     without hidden coupling between modules.
     """
 
-    def test_rdc_ensemble_pipeline(self):
+    def test_rdc_ensemble_pipeline(self) -> None:
         """
         Build a 3-frame ensemble where the NH vector rotates slightly between
         frames.  Calculate RDCs per frame using the existing calculate_rdcs()
@@ -594,7 +600,7 @@ class TestIntegration:
         expected_mean = (20.0 + (-2.5) + (-17.5)) / 3  # = 0.0
         assert result[1] == pytest.approx(expected_mean, abs=1e-3)
 
-    def test_load_then_average_shifts_pipeline(self):
+    def test_load_then_average_shifts_pipeline(self) -> None:
         """
         Verify that load_trajectory followed by ensemble_average_shifts
         works end-to-end when per-frame shift dicts are provided directly.
@@ -625,7 +631,7 @@ class TestTrajectoryEnsembleRepr:
     number of frames and atoms per frame without raising an exception.
     """
 
-    def test_repr_contains_frame_count(self):
+    def test_repr_contains_frame_count(self) -> None:
         """repr() should include the number of frames."""
         frames = [_make_nh_frame([0.0, 0.0, 0.0], [0.0, 0.0, 1.02]) for _ in range(5)]
         ensemble = load_trajectory(frames)
@@ -633,7 +639,7 @@ class TestTrajectoryEnsembleRepr:
         assert "5" in r
         assert "TrajectoryEnsemble" in r
 
-    def test_repr_contains_atom_count(self):
+    def test_repr_contains_atom_count(self) -> None:
         """repr() should include the number of atoms per frame."""
         # Each _make_nh_frame creates 2 atoms (N + H)
         frame = _make_nh_frame([0.0, 0.0, 0.0], [0.0, 0.0, 1.02])
@@ -650,7 +656,7 @@ class TestLoadTrajectoryEdgeCases:
       - stride applied to list              (stride > 1 functional check)
     """
 
-    def test_bad_stride_raises(self):
+    def test_bad_stride_raises(self) -> None:
         """
         stride must be >= 1.  Passing stride=0 or stride=-1 should raise
         ValueError immediately, before any frame loading happens.
@@ -661,7 +667,7 @@ class TestLoadTrajectoryEdgeCases:
         with pytest.raises(ValueError, match="stride must be"):
             load_trajectory(frames, stride=-1)
 
-    def test_unrecognised_type_raises(self):
+    def test_unrecognised_type_raises(self) -> None:
         """
         Passing an integer, dict, or any other non-list, non-string, non-MDTraj
         object should raise TypeError with a helpful message.
@@ -671,7 +677,7 @@ class TestLoadTrajectoryEdgeCases:
         with pytest.raises(TypeError, match="Unrecognised source type"):
             load_trajectory({"frames": []})
 
-    def test_stride_applied_to_list(self):
+    def test_stride_applied_to_list(self) -> None:
         """
         stride=2 on a 6-frame list should give 3 frames (frames 0, 2, 4).
         This validates that the slice is applied correctly.
@@ -694,7 +700,7 @@ class TestComputeS2EdgeCases:
       lines 775-779 : zero-length N–H vector (N and H at the same coordinate)
     """
 
-    def test_nitrogen_without_matching_h_is_skipped(self):
+    def test_nitrogen_without_matching_h_is_skipped(self) -> None:
         """
         A residue that has a backbone N but whose amide H belongs to a
         *different* residue ID (or is absent entirely) should simply be skipped,
@@ -721,7 +727,7 @@ class TestComputeS2EdgeCases:
         # res 1 N has no matching H → excluded
         assert 1 not in s2_map
 
-    def test_zero_length_nh_vector_is_skipped(self):
+    def test_zero_length_nh_vector_is_skipped(self) -> None:
         """
         If N and H are placed at the same coordinate, the N→H vector has length
         zero.  Normalising a zero vector would produce NaN or a division-by-zero
@@ -775,7 +781,7 @@ class TestCLITrajectoryCommands:
       3. Gives meaningful tracebacks on failure rather than generic exit codes
     """
 
-    def _write_minimal_pdb(self, path, offset: float = 0.0) -> None:
+    def _write_minimal_pdb(self, path: Path, offset: float = 0.0) -> None:
         """
         Write a minimal PDB file with one GLY residue containing a backbone
         N and amide H, offset along X to simulate different conformations.
@@ -791,7 +797,9 @@ class TestCLITrajectoryCommands:
         )
         path.write_text(content)
 
-    def test_load_trajectory_and_s2(self, tmp_path, capsys):
+    def test_load_trajectory_and_s2(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
         """
         'load trajectory f1.pdb f2.pdb ensemble s2' should:
           1. Load 2 frames successfully
@@ -824,7 +832,9 @@ class TestCLITrajectoryCommands:
         # S² output line for residue 1
         assert "S²" in out or "S" in out  # Unicode or ASCII fallback
 
-    def test_load_trajectory_and_rdcs(self, tmp_path, capsys):
+    def test_load_trajectory_and_rdcs(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
         """
         'load trajectory ... ensemble rdcs' should print per-residue D_NH values.
         """
@@ -853,7 +863,9 @@ class TestCLITrajectoryCommands:
         # RDC output line (contains D_NH)
         assert "D_NH" in out
 
-    def test_ensemble_command_without_load_prints_error(self, capsys):
+    def test_ensemble_command_without_load_prints_error(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
         """
         Running 'ensemble s2' before 'load trajectory' should print a clear
         error message, not raise an exception.
@@ -868,7 +880,9 @@ class TestCLITrajectoryCommands:
         assert "Error" in out
         assert "trajectory" in out.lower()
 
-    def test_load_trajectory_no_files_prints_error(self, capsys):
+    def test_load_trajectory_no_files_prints_error(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
         """
         'load trajectory' with no PDB arguments should print an error, not crash.
         """
@@ -882,7 +896,9 @@ class TestCLITrajectoryCommands:
         # argparse prints to stderr by default
         assert "error" in outerr.err.lower() or "Error" in outerr.out
 
-    def test_ensemble_unknown_subcommand_prints_error(self, tmp_path, capsys):
+    def test_ensemble_unknown_subcommand_prints_error(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
         """
         'ensemble bogus' should print 'Error: Unknown ensemble subcommand'.
         """
@@ -907,7 +923,9 @@ class TestCLITrajectoryCommands:
         # argparse prints invalid choice errors to stderr
         assert "invalid choice" in outerr.err.lower() or "Unknown ensemble subcommand" in outerr.out
 
-    def test_load_trajectory_and_noes(self, tmp_path, capsys):
+    def test_load_trajectory_and_noes(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
         """
         'ensemble noes 6.0' should not crash and should print output lines
         (or a silent empty result if atoms are too far apart — both are valid).

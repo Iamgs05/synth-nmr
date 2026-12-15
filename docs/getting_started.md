@@ -4,7 +4,7 @@ Welcome to `synth-nmr`! This guide will get you up and running with calculating 
 
 ## Installation
 
-`synth-nmr` requires Python 3.8 or greater and can be installed via `pip`:
+`synth-nmr` supports Python 3.11–3.14, the versions tested in continuous integration, and can be installed via `pip`:
 
 ```bash
 pip install synth-nmr
@@ -22,10 +22,10 @@ pip install "synth-nmr[performance]"
 
 `synth-nmr` provides a robust, interactive command-line interface perfect for quick data inspection.
 
-You can launch the tool in **interactive mode**:
+After installation, launch the CLI in **interactive mode**:
 
 ```bash
-python -m synth_nmr.synth_nmr_cli
+synth-nmr-cli
 ```
 
 Once inside, you will be greeted by the interactive prompt:
@@ -46,8 +46,10 @@ For automated bash pipelines, you can pass commands directly as arguments:
 
 ```bash
 # Calculate J-Couplings directly and write to standard output
-python -m synth_nmr.synth_nmr_cli read pdb protein.pdb calculate j-coupling
+synth-nmr-cli read pdb protein.pdb calculate j-coupling
 ```
+
+The equivalent module invocation is `python -m synth_nmr.synth_nmr_cli`.
 
 ## Quick Start (Python API)
 
