@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.12.0] - 2026-12-15
 
 ### Changed
 - **Python support (breaking)**: Now requires Python 3.11 or newer (`requires-python = ">=3.11"`); classifiers updated to 3.11–3.14 to match the CI matrix. Python 3.8–3.10 are no longer supported.
@@ -15,11 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Documentation**: Corrected the `calculate_relaxation_rates` example and API reference (`field_mhz`, `tau_m_ns`, `s2_map`); noted that NOE, relaxation and RDC calculations need hydrogens; CLI examples use the installed `synth-nmr-cli` command; quoted `pip install "synth-nmr[...]"` so extras work in zsh.
 - **Docs build**: `mkdocs.yml` now uses `pymdownx.arithmatex.arithmatex_fenced_format` for `math` fences; `fence_mathjax_format` was removed in pymdown-extensions 14.0 and broke the GitHub Pages deploy.
+- **Testing**: Tests no longer write into the repository or need network access; a stray call downloaded 20 PDB/BMRB files into `./nonexistent` on every run. Removed those accidentally committed files and `test_traj.pdb`.
 
 ### Added
 - **Testing**: `tests/test_readme_examples.py` runs the README quick start, and `tests/test_cli.py` exercises the installed `synth-nmr-cli` entry point.
 - **Typing**: Fully type-hinted `tests/test_cli.py`, `tests/test_trajectory.py` and `tests/test_readme_examples.py` so the strict pre-commit mypy hook passes.
 - **Tooling**: The pre-commit `check-yaml` hook runs with `--unsafe` so it accepts the `!!python/name` tags in `mkdocs.yml`.
+- **CI**: GitHub Actions moved to their Node 24 releases (checkout v7, setup-python v7, cache v6, upload-artifact v7, download-artifact v8, codecov-action v7, action-gh-release v3); the `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24` workaround is removed.
+- **CI**: macOS jobs reduced to Python 3.11 and 3.14, since capacity-constrained macOS runners were leaving jobs unscheduled.
 
 ### Removed
 - `synth_nmr_source_guide.txt`, a hand-maintained NotebookLM bundle that had gone stale; the roadmap now proposes generating it on demand.
