@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Documentation**: Corrected the `calculate_relaxation_rates` example and API reference (`field_mhz`, `tau_m_ns`, `s2_map`); noted that NOE, relaxation and RDC calculations need hydrogens; CLI examples use the installed `synth-nmr-cli` command; quoted `pip install "synth-nmr[...]"` so extras work in zsh.
+- **Docs build**: `mkdocs.yml` now uses `pymdownx.arithmatex.arithmatex_fenced_format` for `math` fences; `fence_mathjax_format` was removed in pymdown-extensions 14.0 and broke the GitHub Pages deploy.
 
 ### Added
 - **Testing**: `tests/test_readme_examples.py` runs the README quick start, and `tests/test_cli.py` exercises the installed `synth-nmr-cli` entry point.
