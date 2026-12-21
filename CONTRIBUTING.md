@@ -23,7 +23,7 @@ Enhancement suggestions are tracked as GitHub issues. When creating an enhanceme
 4. **Format your code**: We use `ruff` for both formatting (`ruff format`) and linting (`ruff check`).
 5. **Check Types**: Run `mypy synth_nmr` to ensure type hints are correct (this is what CI checks).
 
-`ruff` and `mypy` are pinned to exact versions in the `[dev]` extra of `pyproject.toml`, and the documentation toolchain in `requirements-docs.txt`, so that everyone and CI run the same checks. When bumping either tool, update the matching `rev` in `.pre-commit-config.yaml` in the same change.
+`ruff` and `mypy` are pinned to exact versions in the `[dev]` extra of `pyproject.toml`, and the documentation toolchain in `requirements-docs.txt`, so that everyone and CI run the same checks. Dependabot proposes those bumps weekly, but it does not read `.pre-commit-config.yaml`: when a `ruff` or `mypy` bump lands, update the matching `rev` there in the same change, or the local hooks and CI will disagree.
 6. **Update documentation**: If you've changed APIs, update the appropriate markdown or docstrings.
 
 ## Local Development Setup

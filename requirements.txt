@@ -1,2 +1,5 @@
-numpy>=1.20,<2.0
+# Runtime dependencies. pyproject.toml is the source of truth for installs;
+# keep this file in step with the `dependencies` list there.
+synth-core
+numpy>=1.20
 biotite>=0.35.0
