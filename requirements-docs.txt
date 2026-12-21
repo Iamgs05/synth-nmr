@@ -1,0 +1,17 @@
+# Documentation toolchain, pinned so that a plugin release cannot break
+# `mkdocs build --strict` on its own. Newer mkdocs-autorefs did exactly that by
+# parsing ["CA"] in a docstring as a cross-reference. Keep in step with
+# .github/workflows/docs.yml.
+#
+# mkdocs and mkdocs-autorefs are transitive dependencies of mkdocs-material and
+# mkdocstrings; they are pinned explicitly because their behaviour is what the
+# strict build depends on.
+mkdocs==1.6.1
+mkdocs-material==9.8.3
+mkdocs-autorefs==1.4.5
+mkdocstrings==1.0.8
+mkdocstrings-python==2.0.11
+mkdocs-jupyter==0.27.0
+griffe==2.4.1
+pygments==2.21.0
+nbconvert==7.18.0

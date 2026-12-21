@@ -37,11 +37,15 @@ ml = [
     "scikit-learn>=1.0.0",
 ]
 dev = [
-    "pytest>=7.0",
-    "pytest-mock>=3.10.0",
-    "pytest-cov>=4.0",
-    "ruff>=0.1.0",
-    "mypy>=1.0.0",
+    # ruff and mypy are pinned exactly: both gate CI on rules that change
+    # between releases, so a new version can turn CI red with no change to the
+    # code. mypy 2.5.0 did exactly that. Bump these deliberately, and keep the
+    # revs in .pre-commit-config.yaml in step so local hooks and CI agree.
+    "pytest>=7.0,<10",
+    "pytest-mock>=3.10.0,<4",
+    "pytest-cov>=4.0,<8",
+    "ruff==0.17.8",
+    "mypy==2.5.0",
 ]
 
 [project.urls]
