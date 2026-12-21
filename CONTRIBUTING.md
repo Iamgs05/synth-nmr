@@ -21,7 +21,9 @@ Enhancement suggestions are tracked as GitHub issues. When creating an enhanceme
 2. **If you've added code**, you must add tests. We strive for high test coverage.
 3. **Ensure the test suite passes**: Run `pytest tests/`
 4. **Format your code**: We use `ruff` for both formatting (`ruff format`) and linting (`ruff check`).
-5. **Check Types**: Run `mypy .` to ensure type hints are correct.
+5. **Check Types**: Run `mypy synth_nmr` to ensure type hints are correct (this is what CI checks).
+
+`ruff` and `mypy` are pinned to exact versions in the `[dev]` extra of `pyproject.toml`, and the documentation toolchain in `requirements-docs.txt`, so that everyone and CI run the same checks. When bumping either tool, update the matching `rev` in `.pre-commit-config.yaml` in the same change.
 6. **Update documentation**: If you've changed APIs, update the appropriate markdown or docstrings.
 
 ## Local Development Setup
@@ -46,12 +48,15 @@ To test your changes locally, follow these steps:
    pytest
    ```
 
-4. Run the linters:
+4. Run the linters, over the same paths CI checks:
    ```bash
-   ruff format .
-   ruff check .
-   mypy .
+   ruff format synth_nmr tests/
+   ruff check synth_nmr tests/
+   mypy synth_nmr
    ```
+   Passing `.` instead would reformat the Python blocks inside `README.md` and
+   `docs/`, which CI does not check, and type-check `tests/`, which it also does
+   not.
 
 ## Code of Conduct
 This project and everyone participating in it is governed by the `synth-nmr` Code of Conduct. By participating, you are expected to uphold this code. Please report unacceptable behavior to the project maintainers.

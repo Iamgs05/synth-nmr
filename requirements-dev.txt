@@ -1,5 +1,8 @@
-pytest>=7.0
-pytest-mock>=3.10.0
-pytest-cov>=4.0
+# Keep in step with the [dev] extra in pyproject.toml, which is the source of
+# truth for CI. ruff and mypy are pinned exactly; see the note there.
+pytest>=7.0,<10
+pytest-mock>=3.10.0,<4
+pytest-cov>=4.0,<8
 requests>=2.31.0
-ruff>=0.1.0
+ruff==0.17.8
+mypy==2.5.0
