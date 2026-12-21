@@ -50,65 +50,6 @@ NUCLEUS_ORDER = ["HA", "CA", "CB", "C", "N", "H"]
 
 
 # ---------------------------------------------------------------------------
-# Data generation
-# ---------------------------------------------------------------------------
-
-
-def generate_synthetic_structures(n_samples: int, random_state: int = 42):
-    """
-    Generate protein structures using synth-pdb for training data.
-
-    Returns a list of biotite AtomArray objects.
-    """
-    try:
-        import io
-
-        import biotite.structure.io.pdb as pdb_io
-        from synth_pdb.generator import generate_pdb_content
-    except ImportError:
-        logger.warning(
-            "synth-pdb not installed — cannot generate synthetic structures. "
-            "Install with: pip install synth-pdb, or use --pdb-dir."
-        )
-        return []
-
-    rng = np.random.default_rng(random_state)
-    conformations = ["alpha", "beta", "random"]
-    structures = []
-
-    for i in range(n_samples):
-        conf = conformations[i % len(conformations)]
-        length = int(rng.integers(8, 25))  # short peptides for speed
-        try:
-            pdb_str = generate_pdb_content(length=length, conformation=conf, minimize_energy=False)
-            struct = pdb_io.PDBFile.read(io.StringIO(pdb_str)).get_structure(model=1)
-            structures.append(struct)
-        except Exception as e:
-            logger.warning("Skipping sample %d (%s, len=%d): %s", i, conf, length, e)
-
-    logger.info("Generated %d / %d structures", len(structures), n_samples)
-    return structures
-
-
-def load_pdb_directory(pdb_dir: str):
-    """Load all .pdb files from a directory as biotite AtomArrays."""
-    import biotite.structure.io.pdb as pdb_io
-
-    structures = []
-    for fname in sorted(os.listdir(pdb_dir)):
-        if not fname.endswith(".pdb"):
-            continue
-        path = os.path.join(pdb_dir, fname)
-        try:
-            struct = pdb_io.PDBFile.read(path).get_structure(model=1)
-            structures.append(struct)
-        except Exception as e:
-            logger.warning("Skipping %s: %s", fname, e)
-    logger.info("Loaded %d PDB files from %s", len(structures), pdb_dir)
-    return structures
-
-
-# ---------------------------------------------------------------------------
 # Dataset building
 # ---------------------------------------------------------------------------
 
@@ -312,14 +253,8 @@ def evaluate(model, X_test, y_test):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Train NeuralShiftPredictor on Experimental Data")
-    # Data sources (mutually exclusive)
-    data_grp = parser.add_mutually_exclusive_group()
-    data_grp.add_argument(
-        "--experimental-data",
-        action="store_true",
-        default=True,
-        help="Download and use experimental BMRB/PDB reference pairs (default).",
+    parser = argparse.ArgumentParser(
+        description="Train NeuralShiftPredictor on experimental BMRB/PDB reference pairs"
     )
     # Training hyperparameters
     parser.add_argument("--epochs", type=int, default=200, help="Training epochs")
