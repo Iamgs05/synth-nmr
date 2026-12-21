@@ -76,10 +76,29 @@ jobs:
     - name: Install the optional ML stack (one job only)
       if: matrix.ml
       run: |
-        pip install "torch<2.16" --index-url https://download.pytorch.org/whl/cpu
-        pip install torch-geometric scikit-learn
+        # Install exactly what the [ml] extra declares, rather than repeating
+        # its constraints here. A hand-written pin would make this job pass
+        # regardless of what the extra says, so a dependency bump that broke
+        # the extra would still look green.
+        #
+        # The torch CPU index is primary because the default Linux wheels
+        # bundle the whole CUDA stack; its wheels carry a +cpu local version,
+        # which pip prefers over the same version from PyPI. PyPI stays as the
+        # fallback, since torch-geometric and scikit-learn are not on the torch
+        # index.
+        pip install -e ".[ml]" \
+          --index-url https://download.pytorch.org/whl/cpu \
+          --extra-index-url https://pypi.org/simple
+        # Installing torch can pull its own NumPy, which would quietly defeat
+        # the matrix version, so restore it last.
         pip install "numpy==${{ matrix.numpy-version }}"
         python -c "import torch; print('torch', torch.__version__)"
+        python -c "import torch_geometric as g; print('torch-geometric', g.__version__)"
+        python -c "import numpy; print('numpy', numpy.__version__)"
+        # The pairing that actually broke: torch 2.16 removed torch.jit.script,
+        # which torch-geometric calls while importing the GNN path. Import it
+        # here so a bad pair fails the job instead of only failing for users.
+        python -c "from torch_geometric.nn import GATConv, LayerNorm; print('GNN path imports')"
 
     - name: Check code formatting (Ruff)
       run: |
