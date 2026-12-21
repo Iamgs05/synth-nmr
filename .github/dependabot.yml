@@ -31,6 +31,13 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    # Only propose a change when the current constraint actually excludes the
+    # new version. The default strategy also raises the floor of an open-ended
+    # range that already allows it, which is churn with nothing behind it: the
+    # first run opened a pull request moving `requests>=2.31.0` to `>=2.34.2`,
+    # which neither fixed nor unblocked anything. Exact pins such as
+    # `ruff==0.17.8` are still bumped, since a pin excludes every new version.
+    versioning-strategy: "increase-if-necessary"
     open-pull-requests-limit: 5
     groups:
       # The lint and type-check pins are the ones that gate CI, so they are
