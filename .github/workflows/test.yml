@@ -76,7 +76,7 @@ jobs:
     - name: Install the optional ML stack (one job only)
       if: matrix.ml
       run: |
-        pip install torch --index-url https://download.pytorch.org/whl/cpu
+        pip install "torch<2.16" --index-url https://download.pytorch.org/whl/cpu
         pip install torch-geometric scikit-learn
         pip install "numpy==${{ matrix.numpy-version }}"
         python -c "import torch; print('torch', torch.__version__)"
