@@ -15,7 +15,12 @@
 
 `synth-nmr` turns 3D coordinates into the quantities NMR spectroscopists measure. Point it at a crystal structure, an AlphaFold model, a designed protein or an MD trajectory, and compare the result with experiment, or use it to generate synthetic NMR data at scale.
 
-<img src="https://raw.githubusercontent.com/elkins-lab/synth-nmr/master/images/NOE_Avenue.jpg" alt="NOE Avenue" width="50%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/elkins-lab/synth-nmr/master/images/hero_shifts_dark.png">
+  <img src="https://raw.githubusercontent.com/elkins-lab/synth-nmr/master/images/hero_shifts_light.png" alt="Six scatter panels, one per backbone nucleus, of predicted against experimental chemical shifts for 2,275 shifts from five held-out proteins. Points cluster along the y = x line. RMSE and Pearson r per nucleus: CA 1.57 ppm, r 0.952; CB 2.76 ppm, r 0.983; C 1.67 ppm, r 0.728; N 4.32 ppm, r 0.720; H 0.75 ppm, r 0.217; HA 0.38 ppm, r 0.753.">
+</picture>
+
+<sub>Backbone shifts predicted from crystal structures, against experimental BMRB values. These five proteins are disjoint from the model's training set. Reproduce with `python scripts/make_hero_figure.py`; see [Validation](#validation).</sub>
 
 ## Why synth-nmr?
 
@@ -168,6 +173,8 @@ Contributions are welcome: bug reports, new observables, benchmark proteins and 
 - [Biotite](https://www.biotite-python.org/): computational biology toolkit
 
 ## References
+
+<img src="https://raw.githubusercontent.com/elkins-lab/synth-nmr/master/images/NOE_Avenue.jpg" alt="NOE Avenue" width="40%">
 
 This package relies on the following peer-reviewed research:
 
