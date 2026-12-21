@@ -48,6 +48,17 @@ jobs:
         - os: macos-latest
           python-version: "3.14"
           numpy-version: "2.2.6"
+
+        include:
+          # One job installs the optional [ml] stack. Without it torch is never
+          # present in CI, so every neural test skips and synth_nmr/neural_shifts.py
+          # runs at 41% coverage: a change to that module cannot be checked by
+          # CI at all. Kept to a single Linux job, with CPU-only torch, because
+          # the default Linux wheels pull the whole CUDA stack.
+        - os: ubuntu-latest
+          python-version: "3.13"
+          numpy-version: "2.3.5"
+          ml: true
     steps:
     - uses: actions/checkout@v7
 
@@ -61,6 +72,14 @@ jobs:
         python -m pip install --upgrade pip
         pip install "numpy==${{ matrix.numpy-version }}"
         pip install -e ".[dev]"
+
+    - name: Install the optional ML stack (one job only)
+      if: matrix.ml
+      run: |
+        pip install "torch<2.16" --index-url https://download.pytorch.org/whl/cpu
+        pip install torch-geometric scikit-learn
+        pip install "numpy==${{ matrix.numpy-version }}"
+        python -c "import torch; print('torch', torch.__version__)"
 
     - name: Check code formatting (Ruff)
       run: |

@@ -26,6 +26,38 @@ jobs:
       - name: Build wheel and source distribution
         run: python -m build
 
+      # The neural checkpoint is data, not code, so a packaging mistake drops
+      # it silently: the build succeeds and the published package falls back to
+      # random weights. Releases 0.11.x shipped without it. Fail the release
+      # instead.
+      - name: Check the trained checkpoint is in both distributions
+        run: |
+          python - <<'PY'
+          import sys, tarfile, zipfile
+          from pathlib import Path
+
+          wheels = list(Path("dist").glob("*.whl"))
+          sdists = list(Path("dist").glob("*.tar.gz"))
+          if len(wheels) != 1 or len(sdists) != 1:
+              sys.exit(f"expected one wheel and one sdist, got {wheels} {sdists}")
+
+          in_wheel = [n for n in zipfile.ZipFile(wheels[0]).namelist() if n.endswith(".pt")]
+          with tarfile.open(sdists[0]) as tar:
+              in_sdist = [n for n in tar.getnames() if n.endswith(".pt")]
+
+          missing = []
+          if not in_wheel:
+              missing.append(f"wheel {wheels[0].name}")
+          if not in_sdist:
+              missing.append(f"sdist {sdists[0].name}")
+          if missing:
+              sys.exit(
+                  "no .pt checkpoint in " + ", ".join(missing)
+                  + "; check [tool.setuptools.package-data] and MANIFEST.in"
+              )
+          print("checkpoint present:", in_wheel[0], "and", in_sdist[0])
+          PY
+
       - name: Upload dist artifacts
         uses: actions/upload-artifact@v7
         with:

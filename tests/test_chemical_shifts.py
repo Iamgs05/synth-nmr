@@ -824,12 +824,22 @@ def test_predict_empirical_shifts_with_noise() -> None:
     structure.atom_name = np.array(["CA"])
     structure.coord = np.array([[0, 0, 0]], dtype=np.float32)
 
-    # Run multiple times to see variation if possible, but just checking it doesn't crash
-    # and returns a slightly different value than baseline would be better.
-    shifts_no_noise = predict_empirical_shifts(structure, add_noise=False)
-    shifts_with_noise = predict_empirical_shifts(structure, add_noise=True)
+    # The noise is an unseeded draw from N(0, 0.15) and the result is rounded to
+    # three decimals, so a single noisy value equals the baseline whenever the
+    # draw falls within +/-0.0005 — about one run in 376. Comparing one draw
+    # made this test fail roughly once every twenty CI runs for reasons that had
+    # nothing to do with the change under test. Assert the property instead: the
+    # values vary when noise is on and are fixed when it is off.
+    baseline = predict_empirical_shifts(structure, add_noise=False)["A"][1]["CA"]
 
-    assert shifts_no_noise["A"][1]["CA"] != shifts_with_noise["A"][1]["CA"]
+    repeat = predict_empirical_shifts(structure, add_noise=False)["A"][1]["CA"]
+    assert repeat == baseline, "add_noise=False must be deterministic"
+
+    noisy = [predict_empirical_shifts(structure, add_noise=True)["A"][1]["CA"] for _ in range(10)]
+    # All ten landing on the baseline has probability ~1e-26.
+    assert any(value != baseline for value in noisy), (
+        "add_noise=True left every one of ten draws exactly at the baseline"
+    )
 
 
 def test_predict_empirical_shifts_ring_currents() -> None:

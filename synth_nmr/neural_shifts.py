@@ -547,10 +547,13 @@ class NeuralShiftPredictor:
         elif os.path.exists(_DEFAULT_CHECKPOINT):
             self.load(_DEFAULT_CHECKPOINT)
         else:
-            logger.info(
-                "No pre-trained checkpoint found at %s. "
-                "Initialising with random weights. "
-                "Run scripts/train_neural_shifts.py to train.",
+            # Warning, not info: an untrained model still returns a full set of
+            # plausible-looking shifts, so without this the caller has nothing
+            # to distinguish them from predictions. Logging defaults hide info.
+            logger.warning(
+                "No pre-trained checkpoint found at %s. Initialising with RANDOM "
+                "WEIGHTS: predictions from this instance are meaningless. Train one "
+                "with scripts/train_neural_shifts.py, or pass model_path=.",
                 _DEFAULT_CHECKPOINT,
             )
             self._init_fresh_model()

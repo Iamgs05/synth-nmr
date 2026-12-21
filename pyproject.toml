@@ -32,7 +32,13 @@ classifiers = [
 performance = ["numba>=0.55.0"]
 trajectory = ["mdtraj>=1.9.0"]
 ml = [
-    "torch>=2.0.0",
+    # torch is capped below 2.16: that release removed torch.jit.script, and
+    # torch-geometric 2.8.1 calls it while importing torch_geometric.llm, so
+    # merely importing the GNN path raises AttributeError. torch-geometric
+    # declares no torch constraint of its own, so without this cap pip pairs
+    # them and `pip install "synth-nmr[ml]"` installs a combination that cannot
+    # run. Lift it once torch-geometric supports 2.16.
+    "torch>=2.0.0,<2.16",
     "torch-geometric>=2.3.0",
     "scikit-learn>=1.0.0",
 ]
@@ -59,6 +65,13 @@ synth-nmr-cli = "synth_nmr.synth_nmr_cli:main"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["synth_nmr*"]
+
+# The trained checkpoint is not a .py file, so it is not picked up as package
+# code. Without this it is missing from the wheel and the sdist, and
+# NeuralShiftPredictor() silently falls back to random weights for anyone who
+# installs from PyPI or conda.
+[tool.setuptools.package-data]
+synth_nmr = ["models/*.pt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
