@@ -1,10 +1,12 @@
 """
-Train the NeuralShiftPredictor on synthetic protein structures.
+Train the NeuralShiftPredictor on experimental BMRB chemical shifts.
 
 Data pipeline:
-  1. Generate protein structures via synth-pdb (diverse conformations).
-  2. Run the empirical predictor to get per-residue shift labels.
-  3. Compute ΔCS = empirical shift − random coil baseline  (targets).
+  1. Download the TRAINING_PAIRS structures and their BMRB entries.
+  2. Align each BMRB entity to its structure and reject any pair below the
+     identity/coverage thresholds, so labels cannot be attached to the
+     wrong protein.
+  3. Compute ΔCS = experimental shift − random coil baseline  (targets).
   4. Build 74-dim feature vectors via build_residue_features().
   5. Train MLP with MSELoss, AdamW, CosineAnnealingLR.
   6. Evaluate: report per-nucleus RMSE on held-out set.
@@ -12,14 +14,16 @@ Data pipeline:
 
 Usage
 -----
-  # Quick dry-run (small dataset, few epochs):
-  python scripts/train_neural_shifts.py --n-samples 60 --epochs 20
+  # Full training (all defaults; reproducible for a given --random-state):
+  python scripts/train_neural_shifts.py
 
-  # Full training:
-  python scripts/train_neural_shifts.py --n-samples 500 --epochs 200
+  # Quick dry-run:
+  python scripts/train_neural_shifts.py --epochs 20
 
-  # Use your own PDB directory instead of synthetic structures:
-  python scripts/train_neural_shifts.py --pdb-dir /path/to/pdbs --epochs 200
+Note that the held-out RMSE this script prints is optimistic: the split is
+over residues, so the same proteins appear in both halves. Use
+scripts/benchmark_bmrb.py, whose proteins are disjoint from TRAINING_PAIRS,
+to measure accuracy.
 
 Output
 ------
@@ -195,6 +199,7 @@ def train(
     hidden_dims=(128, 64, 32),
     batch_size: int = 64,
     lr: float = 1e-3,
+    random_state: int = 42,
 ):
     """
     Train the MLP and return the trained model.
@@ -208,6 +213,12 @@ def train(
     import torch.nn as nn
 
     from synth_nmr.neural_shifts import _make_mlp
+
+    # Seed torch as well as the train/test split: without this, weight
+    # initialisation and batch shuffling are unseeded, so the same command
+    # produces a different checkpoint every run and a published checkpoint
+    # cannot be reproduced.
+    torch.manual_seed(random_state)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     logger.info("Training device: %s", device)
@@ -362,6 +373,7 @@ def main():
         epochs=args.epochs,
         batch_size=args.batch_size,
         lr=args.lr,
+        random_state=args.random_state,
     )
 
     # 5 — Evaluate
@@ -372,6 +384,11 @@ def main():
 
     predictor = NeuralShiftPredictor.__new__(NeuralShiftPredictor)
     predictor.hidden_dims = (128, 64, 32)
+    # train() above builds an MLP via _make_mlp, so the checkpoint has to record
+    # that: NeuralShiftPredictor defaults to "gnn", and loading an MLP state dict
+    # into a GNN fails. save() reads this attribute, so without it the script
+    # cannot write a checkpoint at all.
+    predictor.model_type = "mlp"
     predictor.model = model
     predictor._model_path = None
 

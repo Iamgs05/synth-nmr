@@ -123,6 +123,8 @@ python scripts/benchmark_bmrb.py --methods empirical default --markdown results.
 
 Each PDB/BMRB pair is sequence-aligned before scoring, and the script refuses pairs that do not describe the same protein. Extend the benchmark set with `--pairs your_pairs.csv`.
 
+The benchmark proteins are disjoint from the set the neural model is trained on, so the numbers it reports are a genuine held-out measure. Run it yourself rather than taking a figure on trust — five proteins is a small set, and the ¹⁵N and ¹H predictions in particular have plenty of room left.
+
 ## Command-Line Interface
 
 ```bash
