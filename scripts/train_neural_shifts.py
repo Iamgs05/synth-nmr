@@ -49,47 +49,6 @@ logger = logging.getLogger(__name__)
 NUCLEUS_ORDER = ["HA", "CA", "CB", "C", "N", "H"]
 
 
-# ---------------------------------------------------------------------------
-# Data generation
-# ---------------------------------------------------------------------------
-
-
-def generate_synthetic_structures(n_samples: int, random_state: int = 42):
-    """
-    Generate protein structures using synth-pdb for training data.
-
-    Returns a list of biotite AtomArray objects.
-    """
-    try:
-        import io
-
-        import biotite.structure.io.pdb as pdb_io
-        from synth_pdb.generator import generate_pdb_content
-    except ImportError:
-        logger.warning(
-            "synth-pdb not installed — cannot generate synthetic structures. "
-            "Install with: pip install synth-pdb, or use --pdb-dir."
-        )
-        return []
-
-    rng = np.random.default_rng(random_state)
-    conformations = ["alpha", "beta", "random"]
-    structures = []
-
-    for i in range(n_samples):
-        conf = conformations[i % len(conformations)]
-        length = int(rng.integers(8, 25))  # short peptides for speed
-        try:
-            pdb_str = generate_pdb_content(length=length, conformation=conf, minimize_energy=False)
-            struct = pdb_io.PDBFile.read(io.StringIO(pdb_str)).get_structure(model=1)
-            structures.append(struct)
-        except Exception as e:
-            logger.warning("Skipping sample %d (%s, len=%d): %s", i, conf, length, e)
-
-    logger.info("Generated %d / %d structures", len(structures), n_samples)
-    return structures
-
-
 def load_pdb_directory(pdb_dir: str):
     """Load all .pdb files from a directory as biotite AtomArrays."""
     import biotite.structure.io.pdb as pdb_io
