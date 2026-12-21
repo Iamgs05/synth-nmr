@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **CI exercises the `[ml]` extra it is meant to test.** The ML job installed a hand-written `torch<2.16` pin rather than the extra, so the job passed no matter what `pyproject.toml` declared and the two could drift apart unnoticed. Dependabot's proposal to relax the cap to `<2.17` ([#26](https://github.com/elkins-lab/synth-nmr/pull/26)) passed every check while installing a combination that cannot run; the breakage had to be found by hand. The job now installs `.[ml]` with the torch CPU index primary and PyPI as fallback, reapplies the matrix NumPy version afterwards, and imports `GATConv` explicitly so an incompatible torch/torch-geometric pair fails CI instead of only failing for users.
+
 ## [0.12.0] - 2026-12-21
 
 ### Changed
