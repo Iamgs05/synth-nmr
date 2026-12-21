@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use synth-nmr in your research, please cite it using the metadata below."
+type: software
+title: "synth-nmr: NMR spectroscopy calculations for protein structures"
+abstract: >-
+  A lightweight, standalone Python package for calculating NMR observables
+  from protein structures: NOE distance restraints, R1/R2/heteronuclear NOE
+  relaxation rates, backbone chemical shifts, J-couplings, residual dipolar
+  couplings, ensemble/MD-averaged observables, and NMR Exchange Format (NEF) I/O.
+authors:
+  - family-names: Elkins
+    given-names: George
+    affiliation: Independent Researcher
+version: 0.12.0
+date-released: "2026-12-15"
+doi: 10.5281/zenodo.18855128
+license: MIT
+repository-code: "https://github.com/elkins-lab/synth-nmr"
+url: "https://elkins-lab.github.io/synth-nmr/"
+keywords:
+  - NMR spectroscopy
+  - protein NMR
+  - structural biology
+  - chemical shifts
+  - NOE
+  - relaxation
+  - J-couplings
+  - residual dipolar couplings
+  - NMR Exchange Format
+  - molecular dynamics
