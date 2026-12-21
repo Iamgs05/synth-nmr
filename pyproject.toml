@@ -60,6 +60,13 @@ synth-nmr-cli = "synth_nmr.synth_nmr_cli:main"
 where = ["."]
 include = ["synth_nmr*"]
 
+# The trained checkpoint is not a .py file, so it is not picked up as package
+# code. Without this it is missing from the wheel and the sdist, and
+# NeuralShiftPredictor() silently falls back to random weights for anyone who
+# installs from PyPI or conda.
+[tool.setuptools.package-data]
+synth_nmr = ["models/*.pt"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]

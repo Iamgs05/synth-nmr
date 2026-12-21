@@ -5,20 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.12.0] - 2026-12-20
 
 ### Changed
 - **The bundled neural checkpoint is retrained** on the corrected `TRAINING_PAIRS`. The checkpoint that shipped before had learned from the mismatched labels, and on the independent five-protein benchmark it was far worse than the empirical model on every nucleus (CB 11.86 vs 2.76 ppm RMSE, CA 4.23 vs 1.57, N 6.12 vs 4.32, and H anti-correlated at *r* = −0.105). Retrained, it is at least as good as the empirical model on most nuclei: N 4.19 vs 4.32 ppm, CB 2.42 vs 2.76, C 1.41 vs 1.67, CA 1.55 vs 1.57, with H (0.77 vs 0.75) and HA (0.41 vs 0.38) marginally worse. A sweep over four seeds confirms the gains are not a lucky initialisation.
 - **Training is reproducible**: `train()` now seeds torch, so weight initialisation and per-epoch shuffling follow `--random-state`. Two runs at the same seed produce bit-identical weights. Saving a checkpoint also works again — the retraining path had been broken since `model_type` was added to `NeuralShiftPredictor`, and raised `AttributeError` before it could write a file.
 - **Tool versions are pinned**, so that a release of a tool can no longer turn CI red without a change to the code. `ruff` and `mypy` are pinned exactly in the `[dev]` extra (`ruff==0.17.8`, `mypy==2.5.0`) because both gate CI on rules that change between releases; `pytest`, `pytest-mock` and `pytest-cov` keep their floors and gain upper bounds. The documentation toolchain moves to a pinned `requirements-docs.txt`, which `.github/workflows/docs.yml` installs. `requirements-dev.txt` now matches the `[dev]` extra and includes the `mypy` it was missing.
-- **Pre-commit hooks agree with CI**: the `ruff` revision tracks the pinned `ruff`, with `ruff-format` restricted to Python files (v0.17 added Markdown to that hook, which would reformat code blocks in `README.md` and `docs/` that CI does not touch). The `mypy` hook moves to v2.5.0, matching the pinned `mypy`, and is scoped to `synth_nmr/`, matching CI's `mypy synth_nmr`. At v1.15.0 that hook could no longer run at all against current numpy, whose stubs use `type` statements it cannot parse; it had been passing only from stale pre-commit caches. It no longer checks `tests/`, where mypy 2.5.0 reports ~480 pre-existing errors.
+- **Pre-commit hooks agree with CI**: the `ruff` revision tracks the pinned `ruff`, with `ruff-format` restricted to Python files (v0.17 added Markdown to that hook, which would reformat code blocks in `README.md` and `docs/` that CI does not touch). The `mypy` hook moves to v2.5.0, matching the pinned `mypy`, and is scoped to `synth_nmr/`, matching CI's `mypy synth_nmr`. At v1.15.0 that hook could no longer run at all against current numpy, whose stubs use `type` statements it cannot parse; it had been passing only from stale pre-commit caches. It no longer checks `tests/`, where mypy 2.5.0 reports 281 pre-existing errors across 27 files.
+- **README**: Restructured to lead with what the package does and why, with a comparison table of the observables, a Validation section, and the CLI and API details moved to links into the documentation.
+- **`TRAINING_PAIRS` format (breaking)**: entries are now `(PDB_ID, chain, BMRB_ID, name)` rather than `(PDB_ID, BMRB_ID)`. `load_matched_dataset` accepts a `pairs` argument for custom sets.
+- **Python support (breaking)**: Now requires Python 3.11 or newer (`requires-python = ">=3.11"`); classifiers updated to 3.11–3.14 to match the CI matrix. Python 3.8–3.10 are no longer supported.
+- **Repository**: All GitHub, documentation, Colab and Zenodo links now point to the `elkins-lab` organization.
+- **Citation**: README badge and BibTeX now use the Zenodo concept DOI `10.5281/zenodo.18855128`, which always resolves to the latest release.
 
 ### Fixed
+- **The trained checkpoint was missing from the published package (important)**: `synth_nmr/models/neural_shifts_v1.pt` is data rather than code, and nothing declared it as package data, so it was absent from every wheel and sdist on PyPI — verified against the published 0.11.6 artifacts. Anyone who installed from PyPI or conda and constructed a `NeuralShiftPredictor()` silently got **random weights**, announced only at `logging.INFO`, which is hidden by default. The checkpoint now ships via `[tool.setuptools.package-data]` and `MANIFEST.in`, the fallback logs at `WARNING` and says the predictions are meaningless, and the publish workflow fails the release if either distribution lacks it. The default `predict_chemical_shifts` path was unaffected, as it uses SHIFTX2 or the empirical model.
 - **`requirements.txt` contradicted the package**: it capped NumPy at `<2.0` while `pyproject.toml` allowed NumPy 2 and CI tested 2.2.6 and 2.3.5, so anyone installing from that file got a constraint the package does not have. It was also missing `synth-core`, a runtime dependency. Nothing in the repository referenced the file, which is why the drift went unnoticed.
 - **Training data (important)**: 9 of the 11 entries in `TRAINING_PAIRS` paired a structure with the BMRB entry of a *different protein* — `1GB1` (protein G) was matched to DsbA shifts, `1C08` (an antibody) to ubiquitin unfolded in urea, and the comments naming each protein were mostly wrong too. Any model trained on that list, and `scripts/benchmark_experimental.py`, learned from or reported on mismatched labels. The list is now eight verified pairs (barnase, RNase A, RNase H, HPr, CspA, staphylococcal nuclease, CheY, alpha-1-antitrypsin), each checked for sequence identity *and* read to exclude solid-state, denatured, peptide-fragment and ligand-complex entries, which sequence identity alone does not catch.
 - **Residue numbering (important)**: `load_matched_dataset` assumed a BMRB sequence ID equals the PDB residue ID. The two disagree often — for CheY they disagree for every residue — so shifts were attached to the wrong residues with no error. Shifts are now aligned onto the structure with `map_residues` and returned keyed by the structure's own residue IDs; pairs below 95% identity or 80% coverage are refused rather than returned with mismatched labels.
 - **Chain selection**: `load_matched_dataset` returned every protein chain of a structure while scoring shifts against one entity, so labels could land on the wrong copy. The chain is now named in `TRAINING_PAIRS` and selected on load.
 - **Tests downloaded into the repository and needed the network**: three separate leaks, all of which wrote into `data/` on every run. `test_train_gnn_script_execution` re-executed `train_gnn` with `runpy` after deleting it from `sys.modules`, so the fresh import rebound the real loader and the mock stopped applying; the deletion also left later tests holding a different module object than the one `mock.patch` patched, so they too fetched every training structure (they now use `mocker.patch.object` on the module they call into, and the `sys.modules` entry is restored). `test_cli_validate_shifts` patched this process while the CLI ran in a subprocess, so the patches never applied: it downloaded BMRB 17769 and then asserted nothing at all (its body was `pass`). It now runs the subprocess in a temporary directory with the entry already cached, and asserts the validation output.
+- **Documentation**: Corrected the `calculate_relaxation_rates` example and API reference (`field_mhz`, `tau_m_ns`, `s2_map`); noted that NOE, relaxation and RDC calculations need hydrogens; CLI examples use the installed `synth-nmr-cli` command; quoted `pip install "synth-nmr[...]"` so extras work in zsh.
+- **Docs build**: `mkdocs.yml` now uses `pymdownx.arithmatex.arithmatex_fenced_format` for `math` fences; `fence_mathjax_format` was removed in pymdown-extensions 14.0 and broke the GitHub Pages deploy.
+- **Testing**: Tests no longer write into the repository or need network access; a stray call downloaded 20 PDB/BMRB files into `./nonexistent` on every run. Removed those accidentally committed files and `test_traj.pdb`.
 
 ### Added
 - **README figure**: predicted against experimental backbone shifts for the five held-out benchmark proteins, one panel per nucleus, in light and dark variants selected by `<picture>`. Generated by `scripts/make_hero_figure.py`, which imports `scripts/benchmark_bmrb.py` rather than reimplementing it, so the figure and the Validation section cannot disagree about what was measured. A test checks that every image the README references is actually committed.
@@ -27,27 +36,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Validation**: `scripts/benchmark_bmrb.py` compares predicted backbone chemical shifts against experimental BMRB data for five high-resolution X-ray structures (ubiquitin, GB1, GB3, BPTI, cutinase), reporting RMSE, MAE, bias and Pearson *r* per nucleus, pooled and per protein, as Markdown or JSON. Its proteins are deliberately disjoint from `TRAINING_PAIRS`, and a test enforces that.
 - **Citation**: `CITATION.cff` enables GitHub's "Cite this repository" button; a test keeps its version in step with `pyproject.toml`.
 - **Parsing**: `parse_bmrb_residue_names` and `map_residues` in `synth_nmr.data_pipeline` align a BMRB entry to a structure by sequence.
-
-### Removed
-- 18 cached PDB and BMRB files in `data/` (5.1 MB) left over from the old `TRAINING_PAIRS` list and referenced by nothing: `1A1X`, `1BRV`, `1C08`, `1P7E`, `1R0B`, `2A3D`, `2HBB`, `2LZM`, and `bmr15844`, `bmr17769`, `bmr4057`, `bmr4375`, `bmr5387`, `bmr6457`, `bmr6497`, `bmr68`, `bmr7111`, `bmr7359`. `data/bmr17769.str` duplicated the copy in `tests/data/`, which is the one the tests read. The files still used by `scripts/benchmark_j_couplings.py` and `tests/test_bmrb_validation.py` (`1D3Z.pdb`, `1GB1.pdb`, `1UBQ.pdb`, `bmr6488.str`) are kept; everything else `data/` holds is a download cache that rebuilds on demand.
-
-### Changed
-- **README**: Restructured to lead with what the package does and why, with a comparison table of the observables, a Validation section, and the CLI and API details moved to links into the documentation.
-- **`TRAINING_PAIRS` format (breaking)**: entries are now `(PDB_ID, chain, BMRB_ID, name)` rather than `(PDB_ID, BMRB_ID)`. `load_matched_dataset` accepts a `pairs` argument for custom sets.
-
-## [0.12.0] - 2026-12-15
-
-### Changed
-- **Python support (breaking)**: Now requires Python 3.11 or newer (`requires-python = ">=3.11"`); classifiers updated to 3.11–3.14 to match the CI matrix. Python 3.8–3.10 are no longer supported.
-- **Repository**: All GitHub, documentation, Colab and Zenodo links now point to the `elkins-lab` organization.
-- **Citation**: README badge and BibTeX now use the Zenodo concept DOI `10.5281/zenodo.18855128`, which always resolves to the latest release.
-
-### Fixed
-- **Documentation**: Corrected the `calculate_relaxation_rates` example and API reference (`field_mhz`, `tau_m_ns`, `s2_map`); noted that NOE, relaxation and RDC calculations need hydrogens; CLI examples use the installed `synth-nmr-cli` command; quoted `pip install "synth-nmr[...]"` so extras work in zsh.
-- **Docs build**: `mkdocs.yml` now uses `pymdownx.arithmatex.arithmatex_fenced_format` for `math` fences; `fence_mathjax_format` was removed in pymdown-extensions 14.0 and broke the GitHub Pages deploy.
-- **Testing**: Tests no longer write into the repository or need network access; a stray call downloaded 20 PDB/BMRB files into `./nonexistent` on every run. Removed those accidentally committed files and `test_traj.pdb`.
-
-### Added
 - **Testing**: `tests/test_readme_examples.py` runs the README quick start, and `tests/test_cli.py` exercises the installed `synth-nmr-cli` entry point.
 - **Typing**: Fully type-hinted `tests/test_cli.py`, `tests/test_trajectory.py` and `tests/test_readme_examples.py` so the strict pre-commit mypy hook passes.
 - **Tooling**: The pre-commit `check-yaml` hook runs with `--unsafe` so it accepts the `!!python/name` tags in `mkdocs.yml`.
@@ -55,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **CI**: macOS jobs reduced to Python 3.11 and 3.14, since capacity-constrained macOS runners were leaving jobs unscheduled.
 
 ### Removed
+- 18 cached PDB and BMRB files in `data/` (5.1 MB) left over from the old `TRAINING_PAIRS` list and referenced by nothing: `1A1X`, `1BRV`, `1C08`, `1P7E`, `1R0B`, `2A3D`, `2HBB`, `2LZM`, and `bmr15844`, `bmr17769`, `bmr4057`, `bmr4375`, `bmr5387`, `bmr6457`, `bmr6497`, `bmr68`, `bmr7111`, `bmr7359`. `data/bmr17769.str` duplicated the copy in `tests/data/`, which is the one the tests read. The files still used by `scripts/benchmark_j_couplings.py` and `tests/test_bmrb_validation.py` (`1D3Z.pdb`, `1GB1.pdb`, `1UBQ.pdb`, `bmr6488.str`) are kept; everything else `data/` holds is a download cache that rebuilds on demand.
 - `synth_nmr_source_guide.txt`, a hand-maintained NotebookLM bundle that had gone stale; the roadmap now proposes generating it on demand.
 - `black` from `requirements-dev.txt`; contributor docs now use `ruff format`, matching CI and pre-commit.
 
