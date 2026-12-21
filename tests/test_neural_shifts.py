@@ -5,6 +5,7 @@ Tests are written BEFORE implementation (red → green → refactor).
 Run with: pytest tests/test_neural_shifts.py -v
 """
 
+import logging
 import os
 import sys
 import tempfile
@@ -461,17 +462,25 @@ def test_predict_clip_branch(mocker):
     assert res["A"][1]["CA"] == 0.0
 
 
-def test_neural_shifts_init_random_weights(mocker):
+def test_neural_shifts_init_random_weights(mocker, caplog):
     pytest.importorskip("torch")
     from synth_nmr.neural_shifts import NeuralShiftPredictor
 
     # Mock os.path.exists to simulate missing default checkpoint
     mocker.patch("os.path.exists", return_value=False)
 
-    # This should trigger `logger.info` and `_init_fresh_model()`
-    predictor = NeuralShiftPredictor(model_path=None)
+    with caplog.at_level(logging.WARNING, logger="synth_nmr.neural_shifts"):
+        predictor = NeuralShiftPredictor(model_path=None)
+
     assert predictor.model is not None
-    # We don't strictly need to assert anything else, just reaching those lines is enough
+    # The warning is the contract here, not an incidental log line: an untrained
+    # model returns a full set of plausible-looking shifts, so a caller who does
+    # not see this has no way to tell them from predictions. It has to be at
+    # WARNING, because INFO is hidden by default.
+    assert any(
+        record.levelno == logging.WARNING and "RANDOM WEIGHTS" in record.getMessage()
+        for record in caplog.records
+    ), f"expected a random-weights warning, got: {[r.getMessage() for r in caplog.records]}"
 
 
 def test_build_residue_features_padding(mocker):
