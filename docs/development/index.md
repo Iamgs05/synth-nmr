@@ -6,7 +6,7 @@ Welcome to the `synth-nmr` developer documentation! This section provides all th
 
 The `synth-nmr` package is a lightweight, standalone Python toolkit for calculating NMR observables from protein structures. It is designed to be easily extensible and highly robust.
 
-If you are looking to contribute to the project, please start by reading our [Contributing Guidelines](../../CONTRIBUTING.md) and our [Code of Conduct](../../CODE_OF_CONDUCT.md).
+If you are looking to contribute to the project, please start by reading our [Contributing Guidelines](https://github.com/elkins-lab/synth-nmr/blob/master/CONTRIBUTING.md) and our [Code of Conduct](https://github.com/elkins-lab/synth-nmr/blob/master/CODE_OF_CONDUCT.md).
 
 ## Navigating the Developer Docs
 

@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Training data (important)**: 9 of the 11 entries in `TRAINING_PAIRS` paired a structure with the BMRB entry of a *different protein* — `1GB1` (protein G) was matched to DsbA shifts, `1C08` (an antibody) to ubiquitin unfolded in urea, and the comments naming each protein were mostly wrong too. Any model trained on that list, and `scripts/benchmark_experimental.py`, learned from or reported on mismatched labels. The list is now eight verified pairs (barnase, RNase A, RNase H, HPr, CspA, staphylococcal nuclease, CheY, alpha-1-antitrypsin), each checked for sequence identity *and* read to exclude solid-state, denatured, peptide-fragment and ligand-complex entries, which sequence identity alone does not catch.
+- **Residue numbering (important)**: `load_matched_dataset` assumed a BMRB sequence ID equals the PDB residue ID. The two disagree often — for CheY they disagree for every residue — so shifts were attached to the wrong residues with no error. Shifts are now aligned onto the structure with `map_residues` and returned keyed by the structure's own residue IDs; pairs below 95% identity or 80% coverage are refused rather than returned with mismatched labels.
+- **Chain selection**: `load_matched_dataset` returned every protein chain of a structure while scoring shifts against one entity, so labels could land on the wrong copy. The chain is now named in `TRAINING_PAIRS` and selected on load.
+- **Tests downloaded into the repository and needed the network**: three separate leaks, all of which wrote into `data/` on every run. `test_train_gnn_script_execution` re-executed `train_gnn` with `runpy` after deleting it from `sys.modules`, so the fresh import rebound the real loader and the mock stopped applying; the deletion also left later tests holding a different module object than the one `mock.patch` patched, so they too fetched every training structure (they now use `mocker.patch.object` on the module they call into, and the `sys.modules` entry is restored). `test_cli_validate_shifts` patched this process while the CLI ran in a subprocess, so the patches never applied: it downloaded BMRB 17769 and then asserted nothing at all (its body was `pass`). It now runs the subprocess in a temporary directory with the entry already cached, and asserts the validation output.
+
+### Added
+- **Validation**: `scripts/benchmark_bmrb.py` compares predicted backbone chemical shifts against experimental BMRB data for five high-resolution X-ray structures (ubiquitin, GB1, GB3, BPTI, cutinase), reporting RMSE, MAE, bias and Pearson *r* per nucleus, pooled and per protein, as Markdown or JSON. Its proteins are deliberately disjoint from `TRAINING_PAIRS`, and a test enforces that.
+- **Citation**: `CITATION.cff` enables GitHub's "Cite this repository" button; a test keeps its version in step with `pyproject.toml`.
+- **Parsing**: `parse_bmrb_residue_names` and `map_residues` in `synth_nmr.data_pipeline` align a BMRB entry to a structure by sequence.
+
+### Removed
+- 18 cached PDB and BMRB files in `data/` (5.1 MB) left over from the old `TRAINING_PAIRS` list and referenced by nothing: `1A1X`, `1BRV`, `1C08`, `1P7E`, `1R0B`, `2A3D`, `2HBB`, `2LZM`, and `bmr15844`, `bmr17769`, `bmr4057`, `bmr4375`, `bmr5387`, `bmr6457`, `bmr6497`, `bmr68`, `bmr7111`, `bmr7359`. `data/bmr17769.str` duplicated the copy in `tests/data/`, which is the one the tests read. The files still used by `scripts/benchmark_j_couplings.py` and `tests/test_bmrb_validation.py` (`1D3Z.pdb`, `1GB1.pdb`, `1UBQ.pdb`, `bmr6488.str`) are kept; everything else `data/` holds is a download cache that rebuilds on demand.
+
+### Changed
+- **README**: Restructured to lead with what the package does and why, with a comparison table of the observables, a Validation section, and the CLI and API details moved to links into the documentation.
+- **`TRAINING_PAIRS` format (breaking)**: entries are now `(PDB_ID, chain, BMRB_ID, name)` rather than `(PDB_ID, BMRB_ID)`. `load_matched_dataset` accepts a `pairs` argument for custom sets.
+
 ## [0.12.0] - 2026-12-15
 
 ### Changed

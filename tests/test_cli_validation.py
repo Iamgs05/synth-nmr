@@ -1,22 +1,26 @@
 import os
+import shutil
 import subprocess
-from unittest.mock import patch
+import sys
+from pathlib import Path
+from typing import Any
 
 
-def run_cli_commands(commands):
+def run_cli_commands(commands: Any, cwd: Any = None) -> tuple[str, str]:
     """Run a series of commands in the synth-nmr-cli and return the output."""
     process = subprocess.Popen(
-        ["python", "-m", "synth_nmr.synth_nmr_cli"] + commands,
+        [sys.executable, "-m", "synth_nmr.synth_nmr_cli"] + commands,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
-        cwd=os.getcwd(),
+        cwd=cwd or os.getcwd(),
+        env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1])},
     )
     stdout, stderr = process.communicate()
     return stdout, stderr
 
 
-def test_cli_validate_structure():
+def test_cli_validate_structure() -> None:
     """Test 'validate structure' command in the CLI."""
     pdb_file_path = os.path.abspath("tests/data/test.pdb")
     commands = ["read", "pdb", pdb_file_path, "validate", "structure"]
@@ -27,35 +31,35 @@ def test_cli_validate_structure():
     assert "Error" not in stderr
 
 
-@patch("synth_nmr.synth_nmr_cli.download_bmrb_file")
-@patch("synth_nmr.synth_nmr_cli.parse_bmrb_shifts")
-def test_cli_validate_shifts(mock_parse_shifts, mock_download, tmp_path):
-    """Test 'validate shifts' command in the CLI."""
-    # Since the CLI runs in a subprocess, we can't easily patch it like this.
-    # We would need to either use a script that mocks it or just run with real data if available.
-    # Given the environment, let's try to mock it by providing a local file and using a real BMRB ID that might exist or just testing the error path if no BMRB is available.
+def test_cli_validate_shifts(tmp_path: Any) -> None:
+    """Test 'validate shifts' command in the CLI.
+
+    The CLI runs in a subprocess, so patching download_bmrb_file in this process
+    would do nothing. Instead the subprocess runs in a temporary directory with
+    the BMRB entry already in its ./data cache, so download_bmrb_file returns the
+    local copy: no network, and nothing written into the repository.
+    """
+    cache = tmp_path / "data"
+    cache.mkdir()
+    shutil.copy(Path(__file__).parent / "data" / "bmr17769.str", cache / "bmr17769.str")
 
     pdb_file_path = os.path.abspath("tests/data/test.pdb")
-    # Using a known small BMRB ID for testing, but since we are in a sandbox, network might be restricted.
-    # Let's test the error path first.
     commands = ["read", "pdb", pdb_file_path, "validate", "shifts", "17769"]
-    stdout, stderr = run_cli_commands(commands)
+    stdout, stderr = run_cli_commands(commands, cwd=str(tmp_path))
 
-    # If network is allowed, it might succeed. If not, it might fail gracefully.
-    # For now, let's just check if it at least tried and didn't crash.
-    # A better way would be to test the logic in validation.py (which is already done in test_montelione_validation.py)
-    # and here just check that the CLI command is recognized.
-    pass
+    assert "Validation against BMRB 17769:" in stdout
+    assert "Chemical Shift R-factor (CA):" in stdout
+    assert "Traceback" not in stderr
 
 
-def test_cli_validate_no_pdb_error():
+def test_cli_validate_no_pdb_error() -> None:
     """Test that 'validate' command fails without loading a PDB."""
     commands = ["validate", "structure"]
     stdout, stderr = run_cli_commands(commands)
     assert "Error: No PDB file loaded" in stdout
 
 
-def test_cli_validate_unknown_subcommand():
+def test_cli_validate_unknown_subcommand() -> None:
     """Test 'validate' with unknown subcommand."""
     pdb_file_path = os.path.abspath("tests/data/test.pdb")
     commands = ["read", "pdb", pdb_file_path, "validate", "unknown"]

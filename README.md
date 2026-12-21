@@ -11,122 +11,27 @@
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.18855128-blue)](https://doi.org/10.5281/zenodo.18855128)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/13129/badge)](https://www.bestpractices.dev/projects/13129)
 
+**Predict NMR observables from any protein structure: chemical shifts, NOEs, relaxation rates, J-couplings and RDCs, from one `pip install`.**
+
+`synth-nmr` turns 3D coordinates into the quantities NMR spectroscopists measure. Point it at a crystal structure, an AlphaFold model, a designed protein or an MD trajectory, and compare the result with experiment, or use it to generate synthetic NMR data at scale.
+
 <img src="https://raw.githubusercontent.com/elkins-lab/synth-nmr/master/images/NOE_Avenue.jpg" alt="NOE Avenue" width="50%">
 
-**NMR spectroscopy calculations for protein structures**
+## Why synth-nmr?
 
-A lightweight, standalone Python package for calculating NMR observables from protein structures. Originally extracted from the [synth-pdb](https://github.com/elkins-lab/synth-pdb) package to provide a focused toolkit that works with any protein structure source.
+- **All the common observables in one place.** Shifts, NOEs, R1/R2/hetNOE, ³J couplings and RDCs share one structure input and one output format, instead of a separate tool for each.
+- **Works with ensembles and MD.** Ensemble-averaged shifts, r⁻⁶-averaged NOEs, RDCs and S² order parameters from NMR bundles or trajectories.
+- **Easy to install.** A pure-Python package: `pip install synth-nmr` on Linux, macOS or Windows (all tested in CI). It uses SHIFTX2 automatically when that is installed.
+- **Speaks NMR formats.** Reads and writes the NMR Exchange Format (NEF), the exchange format supported by CcpNmr Analysis, CYANA, XPLOR-NIH and wwPDB deposition.
+- **Built to be read.** Each module explains the physics it implements, and the [Scientific Background](https://elkins-lab.github.io/synth-nmr/science/) docs cover the theory.
 
-**[Read the full documentation here!](https://elkins-lab.github.io/synth-nmr/)**
+**Typical uses:** validating predicted or designed structures against experimental data; back-calculating observables from MD; generating training data for machine-learning models; teaching NMR.
 
-## Features
-
-- **NOE Calculations**: Synthetic NOE distance restraints
-- **Relaxation Rates**: R1, R2, and heteronuclear NOE predictions
-- **Chemical Shifts**: Integrates to SHIFTX2 predictions with SPARTA+ empirical fallback
-- **J-Couplings**: Scalar coupling prediction using the Karplus equation with Vuister & Bax (1993) parameters.
-- **RDC Calculations**: Prediction of residual dipolar couplings
-- **MD Trajectory / Ensemble NMR**: S², ensemble-averaged shifts, NOEs (r⁻⁶), and RDCs from NMR ensembles or MD trajectories
-- **NEF I/O**: Read and write NMR Exchange Format files
-- **Secondary Structure**: Automatic classification for enhanced predictions
-
-## Interactive Tutorials
-
-Try out `synth-nmr` immediately in your browser using Google Colab!
-
-- [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-nmr/blob/master/examples/interactive_tutorials/basic_nmr_prediction.ipynb) **Basic NMR Prediction**
-- [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-nmr/blob/master/examples/interactive_tutorials/advanced_observables.ipynb) **Advanced Observables: J-Couplings, NOEs, and RDCs**
-- [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-nmr/blob/master/examples/interactive_tutorials/relaxation_analysis.ipynb) **Relaxation & Dynamics Analysis**
-- [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-nmr/blob/master/examples/interactive_tutorials/ensemble_nmr_analysis.ipynb) **Ensemble NMR Analysis: Proteins in Motion**
-
-
-## Installation
+## Quick Start
 
 ```bash
 pip install synth-nmr
 ```
-
-For improved performance with JIT compilation:
-```bash
-pip install "synth-nmr[performance]"
-```
-
-For MD trajectory / ensemble NMR analysis:
-```bash
-pip install "synth-nmr[trajectory]"
-```
-
-## Command-Line Interface
-
-`synth-nmr` provides a command-line interface for common tasks, allowing you to perform calculations directly from your terminal.
-
-### Usage
-
-Run `synth-nmr` CLI commands directly or enter interactive mode.
-
-#### Non-Interactive Mode
-
-Execute commands by passing them as arguments to the installed `synth-nmr-cli` command:
-
-```bash
-synth-nmr-cli <command> [arguments]
-```
-
-The installed `synth-nmr-cli` command is also available as
-`python -m synth_nmr.synth_nmr_cli`.
-
-**Examples:**
-
-1.  **Read a PDB file and calculate RDCs:**
-    ```bash
-    synth-nmr-cli read pdb protein.pdb calculate rdc 10.0 0.5
-    ```
-
-2.  **Read a PDB file and predict chemical shifts:**
-    ```bash
-    synth-nmr-cli read pdb protein.pdb predict shifts
-    ```
-
-3.  **Read a PDB file and calculate J-couplings:**
-    ```bash
-    synth-nmr-cli read pdb protein.pdb calculate j-coupling
-    ```
-
-#### Interactive Mode
-
-To enter interactive mode, run the CLI without any arguments:
-
-```bash
-synth-nmr-cli
-```
-
-Once in interactive mode, you will see a `SynthNMR>` prompt. Type `help` to see available commands:
-
-```
-SynthNMR> help
-Commands:
-  read pdb <filename>
-  calculate rdc [Da] [R]
-  predict shifts
-  calculate j-coupling
-  exit
-SynthNMR> read pdb protein.pdb
-SynthNMR> calculate rdc 10.0 0.5
-SynthNMR> exit
-```
-
-### Available Commands
-
--   `read pdb <filename>`: Loads a protein structure from the specified PDB file. This command must be executed before any calculation commands.
--   `calculate rdc [Da] [R]`: Calculates Residual Dipolar Couplings.
-    -   `Da`: (Optional) Axial component of the alignment tensor in Hz (default: 10.0).
-    -   `R`: (Optional) Rhombicity of the alignment tensor (dimensionless) (default: 0.5).
--   `predict shifts`: Predicts chemical shifts using SPARTA+ with ring current corrections.
--   `calculate j-coupling`: Calculates ³J(HN-Hα) couplings using the Karplus equation.
--   `help`: (Interactive mode only) Displays a list of available commands.
--   `exit`: (Interactive mode only) Exits the CLI.
-
-## Quick Start
 
 ```python
 import biotite.structure.io as strucio
@@ -169,81 +74,68 @@ NOE, relaxation, and RDC calculations require the relevant hydrogen atoms to be
 present in the input structure. Add hydrogens before running these calculations
 if your structure does not contain them.
 
+Optional extras:
+
+```bash
+pip install "synth-nmr[performance]"  # Numba JIT compilation
+pip install "synth-nmr[trajectory]"   # MD trajectory / ensemble analysis (MDTraj)
+```
+
 ## Requirements
 
 - Python 3.11–3.14 (tested)
 - NumPy ≥ 1.20
 - Biotite ≥ 0.35.0
 - Numba ≥ 0.55.0 (optional, for performance)
+- MDTraj ≥ 1.9.0 (optional, for trajectories)
 
-## Documentation
+## Try It in Your Browser
 
-### Core Functions
+Interactive tutorials run on Google Colab with no installation:
 
-#### `calculate_synthetic_noes(structure, cutoff=5.0)`
-Calculate synthetic NOE distance restraints.
+- [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-nmr/blob/master/examples/interactive_tutorials/basic_nmr_prediction.ipynb) **Basic NMR Prediction**
+- [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-nmr/blob/master/examples/interactive_tutorials/advanced_observables.ipynb) **Advanced Observables: J-Couplings, NOEs, and RDCs**
+- [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-nmr/blob/master/examples/interactive_tutorials/relaxation_analysis.ipynb) **Relaxation & Dynamics Analysis**
+- [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-nmr/blob/master/examples/interactive_tutorials/ensemble_nmr_analysis.ipynb) **Ensemble NMR Analysis: Proteins in Motion**
 
-**Parameters:**
-- `structure`: biotite AtomArray with hydrogens
-- `cutoff`: Distance cutoff in Ångströms (default: 5.0)
+## What It Calculates
 
-**Returns:** List of NOE restraints
+| Observable | Function | Method |
+|---|---|---|
+| Backbone chemical shifts (N, H, CA, CB, C, HA) | `predict_chemical_shifts` | SHIFTX2 when installed; otherwise an empirical SPARTA+-style model (random coil + secondary-structure offsets + ring currents) |
+| NOE distance restraints | `calculate_synthetic_noes` | ¹H–¹H distances within a cutoff, with r⁻⁶ ensemble averaging |
+| Relaxation: R1, R2, ¹H–¹⁵N NOE | `calculate_relaxation_rates` | Lipari–Szabo model-free spectral densities |
+| ³J(HN–Hα) and other scalar couplings | `calculate_hn_ha_coupling` | Karplus equation, Vuister & Bax (1993) parameters |
+| Residual dipolar couplings | `calculate_rdcs` | Backbone N–H vectors in a given alignment tensor (Da, R) |
+| Ensemble / MD averages, S² | `synth_nmr.trajectory` | Averaging over NMR bundles or MDTraj trajectories |
+| NEF read/write | `synth_nmr.nef_io` | NMR Exchange Format |
 
-#### `calculate_relaxation_rates(structure, field_mhz=600.0, tau_m_ns=10.0, s2_map=None)`
-Predict NMR relaxation rates (R1, R2, heteronuclear NOE).
+Full parameter documentation is in the [API reference](https://elkins-lab.github.io/synth-nmr/api/).
 
-**Parameters:**
-- `structure`: biotite AtomArray
-- `field_mhz`: Proton Larmor frequency in MHz (default: 600.0)
-- `tau_m_ns`: Global rotational correlation time in nanoseconds (default: 10.0)
-- `s2_map`: Optional residue-to-order-parameter mapping
+## Validation
 
-**Returns:** Dictionary of relaxation rates per residue
+Predictions are only useful if you know how accurate they are. `scripts/benchmark_bmrb.py` compares predicted backbone chemical shifts with experimental shifts from the [BMRB](https://bmrb.io) for high-resolution X-ray structures. It reports RMSE, MAE, bias and Pearson r per nucleus, overall and per protein:
 
-#### `predict_chemical_shifts(structure)`
-Predict chemical shifts using SPARTA+ with ring current corrections.
+```bash
+python scripts/benchmark_bmrb.py                          # empirical model
+python scripts/benchmark_bmrb.py --methods empirical default --markdown results.md
+```
 
-**Parameters:**
-- `structure`: biotite AtomArray
+Each PDB/BMRB pair is sequence-aligned before scoring, and the script refuses pairs that do not describe the same protein. Extend the benchmark set with `--pairs your_pairs.csv`.
 
-**Returns:** Dictionary of chemical shifts by residue and atom type
+## Command-Line Interface
 
-#### `calculate_hn_ha_coupling(structure)`
-Calculate ³J(HN-Hα) couplings using the Karplus equation.
+```bash
+synth-nmr-cli read pdb protein.pdb predict shifts
+synth-nmr-cli read pdb protein.pdb calculate j-coupling
+synth-nmr-cli read pdb protein.pdb calculate rdc 10.0 0.5   # Da (Hz), R
+```
 
-**Parameters:**
-- `structure`: biotite AtomArray
-
-**Returns:** Dictionary of J-coupling values per residue
-
-#### `calculate_rdcs(structure, Da, R)`
-Predict residual dipolar couplings (RDCs) for backbone N-H vectors.
-
-**Parameters:**
-- `structure`: biotite AtomArray
-- `Da`: Axial component of the alignment tensor in Hz
-- `R`: Rhombicity of the alignment tensor (dimensionless)
-
-**Returns:** Dictionary of RDC values per residue
-
-## Use Cases
-
-- **Structure Validation**: Compare predicted vs experimental NMR data
-- **MD Analysis**: Calculate NMR observables from molecular dynamics trajectories
-- **Protein Design**: Predict NMR properties of designed structures
-- **Data Integration**: Generate synthetic NMR data for machine learning
-
-## Compatibility
-
-Works with protein structures from any source:
-- PDB files
-- AlphaFold predictions
-- Molecular dynamics simulations
-- De novo structure generation (e.g., synth-pdb)
+Run `synth-nmr-cli` with no arguments for an interactive `SynthNMR>` prompt (type `help` for commands). The CLI is also available as `python -m synth_nmr.synth_nmr_cli`. See [Getting Started](https://elkins-lab.github.io/synth-nmr/getting_started/) for details.
 
 ## Citation
 
-If you use synth-nmr in your research, please cite:
+If you use synth-nmr in your research, please cite it. GitHub's **"Cite this repository"** button (from [`CITATION.cff`](CITATION.cff)) gives APA and BibTeX, or use:
 
 ```bibtex
 @software{synth_nmr,
@@ -255,19 +147,23 @@ If you use synth-nmr in your research, please cite:
 }
 ```
 
-## License
+Please also cite the methods you rely on (see [References](#references)).
 
-MIT License - see LICENSE file for details
+## Contributing
+
+Contributions are welcome: bug reports, new observables, benchmark proteins and documentation fixes alike. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Roadmap](ROADMAP.md) for ideas. Ask questions in [GitHub Discussions](https://github.com/elkins-lab/synth-nmr/discussions) and report bugs in the [issue tracker](https://github.com/elkins-lab/synth-nmr/issues).
 
 ## Related Projects
 
-- [synth-pdb](https://github.com/elkins-lab/synth-pdb) — Core synthetic protein structure generator
-- [synth-saxs](https://github.com/elkins-lab/synth-saxs) — SAXS profile simulator (use with synth-dynamics ensembles)
-- [synth-cryo-em](https://github.com/elkins-lab/synth-cryo-em) — Cryo-EM map simulator
-- [synth-dynamics](https://github.com/elkins-lab/synth-dynamics) — ANM/Langevin dynamics for NMR ensemble averaging
-- [diff-biophys](https://github.com/elkins-lab/diff-biophys) — Differentiable JAX versions of all NMR kernels
-- [diff-ensemble](https://github.com/elkins-lab/diff-ensemble) — IDP structural ensemble prediction with NMR restraints
-- [Biotite](https://www.biotite-python.org/) — Computational biology toolkit
+`synth-nmr` was extracted from [synth-pdb](https://github.com/elkins-lab/synth-pdb) and is part of a family of tools:
+
+- [synth-pdb](https://github.com/elkins-lab/synth-pdb): synthetic protein structure generator
+- [synth-saxs](https://github.com/elkins-lab/synth-saxs): SAXS profile simulator (use with synth-dynamics ensembles)
+- [synth-cryo-em](https://github.com/elkins-lab/synth-cryo-em): Cryo-EM map simulator
+- [synth-dynamics](https://github.com/elkins-lab/synth-dynamics): ANM/Langevin dynamics for NMR ensemble averaging
+- [diff-biophys](https://github.com/elkins-lab/diff-biophys): differentiable JAX versions of all NMR kernels
+- [diff-ensemble](https://github.com/elkins-lab/diff-ensemble): IDP structural ensemble prediction with NMR restraints
+- [Biotite](https://www.biotite-python.org/): computational biology toolkit
 
 ## References
 
@@ -291,10 +187,6 @@ This package relies on the following peer-reviewed research:
 - **2D NOESY**: Development of two-dimensional NOE spectroscopy for biomolecules.
   > Kumar, A., Ernst, R. R., & Wüthrich, K. (1980). *Biochemical and Biophysical Research Communications*, 95(1), 1-6.
 
-## Contributing
+## License
 
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-## Support
-
-For issues and questions, please use the [GitHub issue tracker](https://github.com/elkins-lab/synth-nmr/issues).
+MIT License: see [LICENSE](LICENSE) for details.

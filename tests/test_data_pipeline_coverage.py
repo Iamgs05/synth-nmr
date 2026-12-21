@@ -1,5 +1,9 @@
-from unittest.mock import MagicMock, patch
+from typing import Any
+from unittest.mock import patch
 
+import biotite.structure as struc
+import biotite.structure.io.pdb as pdb_io
+import numpy as np
 import pytest
 
 from synth_nmr.data_pipeline import (
@@ -12,7 +16,7 @@ from synth_nmr.data_pipeline import (
 )
 
 
-def test_ensure_data_dir_exists(tmp_path):
+def test_ensure_data_dir_exists(tmp_path: Any) -> None:
     test_dir = tmp_path / "test_data_dir"
     ensure_data_dir_exists(str(test_dir))
     assert test_dir.exists()
@@ -23,7 +27,7 @@ def test_ensure_data_dir_exists(tmp_path):
 
 
 @patch("urllib.request.urlretrieve")
-def test_download_bmrb_file(mock_urlretrieve, tmp_path):
+def test_download_bmrb_file(mock_urlretrieve: Any, tmp_path: Any) -> None:
     test_dir = tmp_path / "data"
     test_dir.mkdir()
 
@@ -44,13 +48,13 @@ def test_download_bmrb_file(mock_urlretrieve, tmp_path):
 
 
 @patch("urllib.request.urlretrieve", side_effect=Exception("Network error"))
-def test_download_bmrb_file_error(mock_urlretrieve, tmp_path):
+def test_download_bmrb_file_error(mock_urlretrieve: Any, tmp_path: Any) -> None:
     res = download_bmrb_file(99999, str(tmp_path))
     assert res is None
 
 
 @patch("urllib.request.urlretrieve")
-def test_download_pdb_file(mock_urlretrieve, tmp_path):
+def test_download_pdb_file(mock_urlretrieve: Any, tmp_path: Any) -> None:
     test_dir = tmp_path / "data"
     test_dir.mkdir()
 
@@ -71,12 +75,12 @@ def test_download_pdb_file(mock_urlretrieve, tmp_path):
 
 
 @patch("urllib.request.urlretrieve", side_effect=Exception("Network error"))
-def test_download_pdb_file_error(mock_urlretrieve, tmp_path):
+def test_download_pdb_file_error(mock_urlretrieve: Any, tmp_path: Any) -> None:
     res = download_pdb_file("ERROR", str(tmp_path))
     assert res is None
 
 
-def test_parse_bmrb_shifts(tmp_path):
+def test_parse_bmrb_shifts(tmp_path: Any) -> None:
     bmrb_content = """
 data_17769
 save_shift_list
@@ -111,65 +115,163 @@ save_
     assert shifts[2]["N"] == 120.1
 
 
-def test_parse_bmrb_shifts_io_error():
+def test_parse_bmrb_shifts_io_error() -> None:
     shifts = parse_bmrb_shifts("non_existent_file.str")
     assert shifts == {}
 
 
-@patch("synth_nmr.data_pipeline.parse_bmrb_shifts")
-@patch("biotite.structure.io.pdb.PDBFile")
-@patch("synth_nmr.data_pipeline.download_pdb_file")
-@patch("synth_nmr.data_pipeline.download_bmrb_file")
-@patch("synth_nmr.data_pipeline.TRAINING_PAIRS", [("TEST_PDB", 12345)])
-def test_load_matched_dataset(
-    mock_download_bmrb, mock_download_pdb, mock_pdb_file, mock_parse_bmrb, tmp_path
-):
-    mock_download_pdb.return_value = "dummy.pdb"
-    mock_download_bmrb.return_value = "dummy.str"
+def _write_star(path: Any, residues: Any, offset: Any = 0) -> None:
+    """Minimal NMR-STAR file assigning N and CA to each residue."""
+    header = [
+        "data_test",
+        "save_shifts",
+        "   loop_",
+        "      _Atom_chem_shift.Seq_ID",
+        "      _Atom_chem_shift.Comp_ID",
+        "      _Atom_chem_shift.Atom_ID",
+        "      _Atom_chem_shift.Atom_type",
+        "      _Atom_chem_shift.Val",
+        "",
+    ]
+    rows = []
+    for i, name in enumerate(residues, start=1):
+        rows.append(f"      {i + offset} {name} N N 120.0")
+        rows.append(f"      {i + offset} {name} CA C 55.0")
+    path.write_text("\n".join(header + rows + ["   stop_", "save_", ""]))
 
-    mock_struct = MagicMock()
-    mock_struct.__len__.return_value = 10
-    mock_struct.__getitem__.return_value = mock_struct
 
-    mock_pdb_instance = MagicMock()
-    mock_pdb_instance.get_structure.return_value = mock_struct
-    mock_pdb_file.read.return_value = mock_pdb_instance
+def _structure(residues: Any, first_res_id: Any = 1, chain: Any = "A") -> struc.AtomArray:
+    """Build a one-atom-per-residue AtomArray for the given residue names."""
+    atoms = struc.AtomArray(len(residues))
+    atoms.coord = np.zeros((len(residues), 3), dtype=np.float32)
+    atoms.chain_id = np.array([chain] * len(residues))
+    atoms.res_id = np.arange(first_res_id, first_res_id + len(residues))
+    atoms.res_name = np.array(list(residues))
+    atoms.atom_name = np.array(["CA"] * len(residues))
+    atoms.element = np.array(["C"] * len(residues))
+    return atoms
 
-    mock_parse_bmrb.return_value = {1: {"CA": 50.0}}
 
-    with patch("biotite.structure.filter_amino_acids", return_value=[True] * 10):
-        dataset = load_matched_dataset(str(tmp_path))
+UBQ_START = ["MET", "GLN", "ILE", "PHE", "VAL", "LYS", "THR", "LEU", "THR", "GLY"]
+
+
+def _patch_downloads(monkeypatch: Any, pdb_path: Any, star_path: Any) -> None:
+    monkeypatch.setattr("synth_nmr.data_pipeline.download_pdb_file", lambda *a, **k: str(pdb_path))
+    monkeypatch.setattr(
+        "synth_nmr.data_pipeline.download_bmrb_file", lambda *a, **k: str(star_path)
+    )
+
+
+def _write_pdb(path: Any, atoms: Any) -> None:
+    pdb_file = pdb_io.PDBFile()
+    pdb_file.set_structure(atoms)
+    pdb_file.write(str(path))
+
+
+PAIRS = [("TEST", "A", 12345, "Test protein")]
+
+
+def test_load_matched_dataset_renumbers_shifts_onto_structure(
+    tmp_path: Any, monkeypatch: Any
+) -> None:
+    """Shifts come back keyed by PDB residue ID even when BMRB numbers differ."""
+    star_path = tmp_path / "entry.str"
+    pdb_path = tmp_path / "entry.pdb"
+    # BMRB numbers this protein 101..110; the structure numbers it 1..10.
+    _write_star(star_path, UBQ_START, offset=100)
+    _write_pdb(pdb_path, _structure(UBQ_START, first_res_id=1))
+    _patch_downloads(monkeypatch, pdb_path, star_path)
+
+    dataset = load_matched_dataset(str(tmp_path), pairs=PAIRS)
 
     assert len(dataset) == 1
-    assert dataset[0][1] == {1: {"CA": 50.0}}
+    _, shifts = dataset[0]
+    assert sorted(shifts) == list(range(1, 11))
+    assert shifts[1]["CA"] == pytest.approx(55.0)
+
+
+def test_load_matched_dataset_refuses_mismatched_protein(
+    tmp_path: Any, monkeypatch: Any, caplog: Any
+) -> None:
+    """A BMRB entry for a different protein is refused, not returned."""
+    star_path = tmp_path / "entry.str"
+    pdb_path = tmp_path / "entry.pdb"
+    _write_star(star_path, UBQ_START)
+    _write_pdb(pdb_path, _structure(["ALA", "GLY", "SER", "TRP", "ASP", "GLU", "PRO", "ARG"]))
+    _patch_downloads(monkeypatch, pdb_path, star_path)
+
+    dataset = load_matched_dataset(str(tmp_path), pairs=PAIRS)
+
+    assert dataset == []
+    assert "refused" in caplog.text
+
+
+def test_load_matched_dataset_selects_requested_chain(tmp_path: Any, monkeypatch: Any) -> None:
+    """Only the named chain is returned, so labels cannot land on a second copy."""
+    star_path = tmp_path / "entry.str"
+    pdb_path = tmp_path / "entry.pdb"
+    _write_star(star_path, UBQ_START)
+    chain_a = _structure(UBQ_START, first_res_id=1, chain="A")
+    chain_b = _structure(UBQ_START, first_res_id=1, chain="B")
+    _write_pdb(pdb_path, chain_a + chain_b)
+    _patch_downloads(monkeypatch, pdb_path, star_path)
+
+    dataset = load_matched_dataset(str(tmp_path), pairs=PAIRS)
+
+    assert len(dataset) == 1
+    structure, _ = dataset[0]
+    assert set(structure.chain_id) == {"A"}
 
 
 @patch("synth_nmr.data_pipeline.download_pdb_file")
 @patch("synth_nmr.data_pipeline.download_bmrb_file")
-@patch("synth_nmr.data_pipeline.TRAINING_PAIRS", [("TEST_PDB", 12345)])
-def test_load_matched_dataset_download_fail(mock_download_bmrb, mock_download_pdb, tmp_path):
+def test_load_matched_dataset_download_fail(
+    mock_download_bmrb: Any, mock_download_pdb: Any, tmp_path: Any
+) -> None:
     mock_download_pdb.return_value = None
     mock_download_bmrb.return_value = None
 
-    dataset = load_matched_dataset(str(tmp_path))
+    dataset = load_matched_dataset(str(tmp_path), pairs=PAIRS)
     assert len(dataset) == 0
 
 
 @patch("synth_nmr.data_pipeline.download_pdb_file")
 @patch("synth_nmr.data_pipeline.download_bmrb_file")
-@patch("synth_nmr.data_pipeline.TRAINING_PAIRS", [("TEST_PDB", 12345)])
-def test_load_matched_dataset_parse_fail(mock_download_bmrb, mock_download_pdb, tmp_path):
+def test_load_matched_dataset_parse_fail(
+    mock_download_bmrb: Any, mock_download_pdb: Any, tmp_path: Any
+) -> None:
     mock_download_pdb.return_value = "dummy.pdb"
     mock_download_bmrb.return_value = "dummy.str"
 
     # exception on pdB read
     with patch("biotite.structure.io.pdb.PDBFile.read", side_effect=Exception("Read Error")):
-        dataset = load_matched_dataset(str(tmp_path))
+        dataset = load_matched_dataset(str(tmp_path), pairs=PAIRS)
 
     assert len(dataset) == 0
 
 
-def test_parse_bmrb_shifts_invalid_data(tmp_path):
+def test_training_pairs_are_four_tuples() -> None:
+    """Each entry carries the chain and a name, as load_matched_dataset expects."""
+    from synth_nmr.data_pipeline import TRAINING_PAIRS
+
+    assert TRAINING_PAIRS
+    for pdb_id, chain, bmrb_id, name in TRAINING_PAIRS:
+        assert len(pdb_id) == 4 and pdb_id.isupper()
+        assert chain and isinstance(chain, str)
+        assert isinstance(bmrb_id, int)
+        assert name
+
+
+def test_training_and_benchmark_sets_are_disjoint() -> None:
+    """Benchmark accuracy must not be reported on training proteins."""
+    from synth_nmr.data_pipeline import TRAINING_PAIRS
+
+    benchmark_pdb_ids = {"1UBQ", "1PGA", "1IGD", "5PTI", "1CEX"}
+    training_pdb_ids = {pdb_id for pdb_id, _, _, _ in TRAINING_PAIRS}
+    assert training_pdb_ids.isdisjoint(benchmark_pdb_ids)
+
+
+def test_parse_bmrb_shifts_invalid_data(tmp_path: Any) -> None:
     from synth_nmr.data_pipeline import parse_bmrb_shifts
 
     csv_path = tmp_path / "test.csv"
@@ -202,7 +304,7 @@ stop_
     assert "H" not in shifts[1]
 
 
-def test_parse_bmrb_j_couplings(tmp_path):
+def test_parse_bmrb_j_couplings(tmp_path: Any) -> None:
     bmrb_content = """
 data_17769
 save_coupling_list
@@ -235,14 +337,14 @@ save_
     assert couplings[2]["3JHAHB"] == 4.2
 
 
-def test_parse_bmrb_j_couplings_io_error():
+def test_parse_bmrb_j_couplings_io_error() -> None:
     from synth_nmr.data_pipeline import parse_bmrb_j_couplings
 
     couplings = parse_bmrb_j_couplings("non_existent_j.str")
     assert couplings == {}
 
 
-def test_parse_bmrb_shifts_atom_types(tmp_path):
+def test_parse_bmrb_shifts_atom_types(tmp_path: Any) -> None:
     from synth_nmr.data_pipeline import parse_bmrb_shifts
 
     bmrb_content = """
@@ -265,7 +367,7 @@ stop_
     assert shifts[5]["H"] == 8.5
 
 
-def test_parse_bmrb_restraints(tmp_path):
+def test_parse_bmrb_restraints(tmp_path: Any) -> None:
     from synth_nmr.data_pipeline import parse_bmrb_restraints
 
     bmrb_content = """
@@ -302,7 +404,7 @@ save_
     assert restraints[1]["dist"] == 4.5
 
 
-def test_parse_bmrb_restraints_io_error():
+def test_parse_bmrb_restraints_io_error() -> None:
     from synth_nmr.data_pipeline import parse_bmrb_restraints
 
     restraints = parse_bmrb_restraints("non_existent_restraints.str")
