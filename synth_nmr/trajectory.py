@@ -48,6 +48,7 @@ Install MDTraj support:
 
 Usage:
 ======
+```python
 >>> from synth_nmr.trajectory import load_trajectory, ensemble_average_shifts
 >>> from synth_nmr import predict_chemical_shifts
 >>>
@@ -64,6 +65,7 @@ Usage:
 >>> # Ensemble average
 >>> avg_shifts = ensemble_average_shifts(per_frame)
 >>> print(avg_shifts[1]["CA"])  # time-averaged CA shift of residue 1
+```
 
 References:
 ===========
@@ -81,7 +83,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Any, Dict, Iterator, Tuple
+from typing import Any, Dict, Iterator, Tuple, cast
 
 import biotite.structure as struc
 import numpy as np
@@ -203,7 +205,9 @@ class TrajectoryEnsemble:
 
     def __iter__(self) -> Iterator[struc.AtomArray]:
         """Iterate over frames in order."""
-        return iter(self.stack)
+        # biotite ships no type information, so iterating the stack is typed as
+        # Any and mypy's warn_return_any rejects returning it directly.
+        return cast(Iterator[struc.AtomArray], iter(self.stack))
 
     def __repr__(self) -> str:
         n_atoms = self.stack.array_length()
@@ -423,9 +427,11 @@ def ensemble_average_shifts(
 
     Examples
     --------
+    ```python
     >>> per_frame = [predict_chemical_shifts(f) for f in ensemble]
     >>> avg = ensemble_average_shifts(per_frame)
     >>> print(avg[1]["CA"])  # mean CA shift for residue 1
+    ```
     """
     if not isinstance(per_frame_shifts, list):
         raise TypeError(f"per_frame_shifts must be a list, got {type(per_frame_shifts).__name__}.")
