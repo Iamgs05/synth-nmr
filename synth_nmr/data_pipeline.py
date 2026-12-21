@@ -17,6 +17,8 @@ import biotite.structure as struc
 import biotite.structure.io.pdb as pdb_io
 import numpy as np
 
+from synth_nmr.structure_utils import get_residue_info
+
 logger = logging.getLogger(__name__)
 
 # Matched structure/shift pairs used to train the neural shift predictor.
@@ -492,7 +494,10 @@ def load_matched_dataset(
 
             shifts = parse_bmrb_shifts(bmrb_path)
             bmrb_residues = parse_bmrb_residue_names(bmrb_path)
-            res_ids, res_names = struc.get_residues(struct)
+            # structure_utils.get_residue_info is annotated, unlike
+            # struc.get_residues, whose biotite 2.x return type carries an
+            # unsolvable type variable that mypy cannot infer here.
+            _, res_ids, res_names, _ = get_residue_info(struct)
             mapping, identity = map_residues(
                 bmrb_residues, list(zip(res_ids.tolist(), res_names.tolist()))
             )
