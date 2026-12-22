@@ -7,7 +7,7 @@ from synth_nmr.chemical_shifts import (
 )
 
 
-def test_get_random_coil_shifts():
+def test_get_random_coil_shifts() -> None:
     """
     Test the extraction of baseline Random Coil shifts for a given residue.
 
@@ -26,7 +26,7 @@ def test_get_random_coil_shifts():
     assert invalid_shifts == {}
 
 
-def test_apply_secondary_structure_offsets():
+def test_apply_secondary_structure_offsets() -> None:
     """
     Test the statistical SPARTA+ style offsets based on local geometry.
 

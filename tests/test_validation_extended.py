@@ -1,4 +1,5 @@
 import unittest
+from typing import Any
 from unittest.mock import patch
 
 import biotite.structure as struc
@@ -7,14 +8,14 @@ from synth_nmr.validation import calculate_rdc_q_factor, validate_against_bmrb
 
 
 class TestValidationExtended(unittest.TestCase):
-    def test_rdc_q_factor_perfect(self):
+    def test_rdc_q_factor_perfect(self) -> None:
         """Test Q-factor with perfect agreement."""
         pred = {1: 10.0, 2: -5.0, 3: 15.0}
         exp = {1: 10.0, 2: -5.0, 3: 15.0}
         q = calculate_rdc_q_factor(pred, exp)
         self.assertEqual(q, 0.0)
 
-    def test_rdc_q_factor_noisy(self):
+    def test_rdc_q_factor_noisy(self) -> None:
         """Test Q-factor with noisy data."""
         # Simple case: exp = [10], pred = [12]
         # num = (12-10)^2 = 4
@@ -25,7 +26,7 @@ class TestValidationExtended(unittest.TestCase):
         q = calculate_rdc_q_factor(pred, exp)
         self.assertAlmostEqual(q, 0.2)
 
-    def test_rdc_q_factor_no_overlap(self):
+    def test_rdc_q_factor_no_overlap(self) -> None:
         """Test Q-factor with no overlapping residues."""
         pred = {1: 10.0}
         exp = {2: 10.0}
@@ -35,7 +36,9 @@ class TestValidationExtended(unittest.TestCase):
     @patch("synth_nmr.data_pipeline.download_bmrb_file")
     @patch("synth_nmr.data_pipeline.parse_bmrb_shifts")
     @patch("synth_nmr.chemical_shifts.predict_chemical_shifts")
-    def test_validate_against_bmrb(self, mock_predict, mock_parse, mock_download):
+    def test_validate_against_bmrb(
+        self, mock_predict: Any, mock_parse: Any, mock_download: Any
+    ) -> None:
         """Test high-level BMRB validation wrapper."""
         mock_download.return_value = "fake.str"
         # BMRB shifts: {res_id: {atom: val}}
@@ -43,7 +46,7 @@ class TestValidationExtended(unittest.TestCase):
         # Predicted: {chain_id: {res_id: {atom: val}}}
         mock_predict.return_value = {"A": {1: {"CA": 51.0}, 2: {"CA": 61.0}}}
 
-        structure = struc.AtomArray(2)
+        structure: Any = struc.AtomArray(2)
         structure.chain_id[:] = "A"
         structure.res_id[:] = [1, 2]
         structure.res_name[:] = ["ALA", "ALA"]

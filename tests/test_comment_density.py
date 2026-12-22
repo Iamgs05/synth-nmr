@@ -10,7 +10,7 @@ import tokenize
 import pytest
 
 
-def calculate_comment_ratio(file_path):
+def calculate_comment_ratio(file_path: str) -> float:
     """
     Calculates the ratio of comment lines (including docstrings) to code lines.
     """
@@ -24,8 +24,8 @@ def calculate_comment_ratio(file_path):
         f_obj = io.StringIO(content)
         tokens = list(tokenize.generate_tokens(f_obj.readline))
 
-        comment_line_indices = set()
-        code_line_indices = set()
+        comment_line_indices: set[int] = set()
+        code_line_indices: set[int] = set()
 
         for tok in tokens:
             start_line = tok.start[0]
@@ -83,7 +83,7 @@ def calculate_comment_ratio(file_path):
         ("synth_nmr/validation.py", 0.55),
     ],
 )
-def test_library_documentation_density(file_path, min_ratio):
+def test_library_documentation_density(file_path: str, min_ratio: float) -> None:
     """
     Enforces a minimum documentation density for core library components.
     This ensures the project maintains its pedagogical and educational value.

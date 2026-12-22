@@ -1,10 +1,11 @@
 import os
+from typing import Any
 from unittest import mock
 
 from synth_nmr.chemical_shifts import ShiftX2Predictor
 
 
-def test_shiftx2_resolve_path_from_env(mocker):
+def test_shiftx2_resolve_path_from_env(mocker: Any) -> None:
     """Test that SHIFTX2_DIR environment variable is respected."""
     mocker.patch("shutil.which", side_effect=lambda x: x if "found" in x else None)
 
@@ -26,7 +27,7 @@ def test_shiftx2_resolve_path_from_env(mocker):
         assert predictor.is_available() is True
 
 
-def test_shiftx2_resolve_path_typical_location(mocker):
+def test_shiftx2_resolve_path_typical_location(mocker: Any) -> None:
     """Test that typical locations are searched."""
     # Ensure SHIFTX2_DIR is NOT set
     with mock.patch.dict(os.environ, {}, clear=False):
@@ -38,7 +39,7 @@ def test_shiftx2_resolve_path_typical_location(mocker):
         typical_path = os.path.join(os.path.expanduser("~"), "shiftx2", "shiftx2.py")
 
         # Tolerate backslashes and forward slashes in comparison
-        def mock_which(x):
+        def mock_which(x: str) -> str | None:
             return x if x.replace("\\", "/") == typical_path.replace("\\", "/") else None
 
         mocker.patch("shutil.which", side_effect=mock_which)
@@ -48,7 +49,7 @@ def test_shiftx2_resolve_path_typical_location(mocker):
         assert predictor.is_available() is True
 
 
-def test_shiftx2_not_found(mocker):
+def test_shiftx2_not_found(mocker: Any) -> None:
     """Test behavior when SHIFTX2 is not found anywhere."""
     mocker.patch("shutil.which", return_value=None)
     with mock.patch.dict(os.environ, {}, clear=False):
